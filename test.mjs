@@ -135,7 +135,7 @@ test("hosted requests persist across instances and isolate browsers", async () =
         if (k === "Set-Cookie") cookie = v.split(";")[0];
       },
       end(text) {
-        this.value = JSON.parse(text);
+        this.value = text ? JSON.parse(text) : null;
       },
       json(value) {
         this.value = value;
@@ -169,6 +169,8 @@ test("hosted requests persist across instances and isolate browsers", async () =
   assert.equal((await call("editor/projects")).length, 1);
   await call("api/1/items", "POST", {});
   assert.equal((await call("api/1/items")).length, 2);
+  await call("api/1/items/2", "DELETE");
+  assert.equal((await call("api/1/items")).length, 1);
   cookie = "";
   assert.deepEqual(await call("editor/projects"), []);
 });

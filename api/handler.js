@@ -50,7 +50,11 @@ export async function serve(req, res, storage = { get, put }) {
       method: req.method,
       headers: {
         "x-editor": req.headers["x-editor"] || "",
-        "content-type": req.headers["content-type"] || "application/json",
+        ...(["POST", "PUT", "PATCH"].includes(req.method)
+          ? {
+              "content-type": req.headers["content-type"] || "application/json",
+            }
+          : {}),
       },
       payload: ["GET", "DELETE", "HEAD"].includes(req.method)
         ? undefined
