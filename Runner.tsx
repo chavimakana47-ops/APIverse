@@ -73,7 +73,14 @@ export function Runner({
           Math.round(performance.now() - start) +
           " ms",
       );
-      show(text ? JSON.stringify(JSON.parse(text), null, 2) : "No content");
+      if (!text) show("No content");
+      else {
+        try {
+          show(JSON.stringify(JSON.parse(text), null, 2));
+        } catch {
+          show(text);
+        }
+      }
     } catch (e) {
       show(String(e));
     } finally {
@@ -158,7 +165,7 @@ export function Runner({
       </div>
       {hasBody && (
         <>
-          <p>JSON body · Changes are saved to your local dataset.</p>
+          <p>JSON body · Changes are saved to your workspace dataset.</p>
           <textarea
             aria-label="JSON body"
             disabled={busy}

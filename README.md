@@ -52,3 +52,7 @@ This walkthrough describes the planned first release. The current milestone supp
 - [Architecture and API examples](docs/ARCHITECTURE.md) and [technology comparison](docs/TECH_STACK.md)
 - [Engineering practices](docs/BEST_PRACTICES.md), [decision log](docs/DECISIONS.md) and [progress](docs/PROGRESS.md)
 - [AI context](AI_CONTEXT.md) and [coding assistant instructions](AGENTS.md)
+
+## Hosted workspace
+
+Vercel routes editor and API requests through a Node function and uses a private Vercel Blob store configured with BLOB_STORE_ID. Each browser gets an HTTP-only cookie on first save. Keep that cookie to retain access. Clearing cookies loses access, and opening an endpoint in another browser will not share the workspace. The hosted snapshot limit is 4 MB per workspace. Use synthetic data only. The local SQLite server remains available for cross-origin frontend development.

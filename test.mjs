@@ -111,3 +111,64 @@ test("CRUD, browser preflight, foreign keys, rollback and regeneration", async (
   await save({ ...project, id });
   assert.deepEqual(await get("orders"), initial);
 });
+test("hosted requests persist across instances and isolate browsers", async () => {
+  const { serve } = await import("./api/handler.js");
+  const store = new Map();
+  const storage = {
+    get: async (key) =>
+      store.has(key)
+        ? { stream: store.get(key), blob: { etag: "test" } }
+        : null,
+    put: async (key, value, options) => {
+      if (store.has(key)) assert.equal(options.ifMatch, "test");
+      store.set(key, value);
+    },
+  };
+  let cookie = "";
+  async function call(endpoint, method = "GET", body) {
+    const res = {
+      status(code) {
+        this.code = code;
+        return this;
+      },
+      setHeader(k, v) {
+        if (k === "Set-Cookie") cookie = v.split(";")[0];
+      },
+      end(text) {
+        this.value = JSON.parse(text);
+      },
+      json(value) {
+        this.value = value;
+      },
+    };
+    await serve(
+      {
+        method,
+        query: { endpoint },
+        body,
+        headers: {
+          cookie,
+          "x-editor": "local",
+          host: "example.com",
+          origin: "https://example.com",
+        },
+      },
+      res,
+      storage,
+    );
+    assert.ok(res.code < 300, JSON.stringify(res.value));
+    return res.value;
+  }
+  assert.deepEqual(await call("editor/projects"), []);
+  await call("editor/projects", "POST", {
+    name: "demo",
+    seed: 42,
+    entities: [{ name: "items", fields: [], count: 1 }],
+    links: [],
+  });
+  assert.equal((await call("editor/projects")).length, 1);
+  await call("api/1/items", "POST", {});
+  assert.equal((await call("api/1/items")).length, 2);
+  cookie = "";
+  assert.deepEqual(await call("editor/projects"), []);
+});

@@ -1,0 +1,13 @@
+{
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/editor/:path*",
+      "destination": "/api/handler?endpoint=editor/:path*"
+    },
+    {
+      "source": "/api/:id(\\d+)/:path*",
+      "destination": "/api/handler?endpoint=api/:id/:path*"
+    }
+  ]
+}

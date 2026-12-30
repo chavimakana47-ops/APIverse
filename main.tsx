@@ -87,6 +87,14 @@ async function request(path: string, body?: Project) {
         }
       : {},
   );
+  if (!res.headers.get("content-type")?.includes("application/json"))
+    throw Error(
+      "API unavailable at " +
+        path +
+        " (HTTP " +
+        res.status +
+        "). Please retry shortly.",
+    );
   const result = await res.json();
   if (!res.ok) throw Error(result.message);
   return result;
@@ -350,7 +358,9 @@ function App() {
         ))}
         <footer>
           <span className="dot" />
-          Local workspace
+          {["localhost", "127.0.0.1"].includes(location.hostname)
+            ? "Local workspace"
+            : "Browser workspace"}
         </footer>
       </aside>
       <div className="workspace">
@@ -521,7 +531,7 @@ function App() {
                 "Generate data to save your first project."
               )
             ) : dirty ? (
-              "Generate data to publish this draft locally."
+              "Generate data to save this draft."
             ) : tab === 2 ? (
               <Runner project={p} base={base} />
             ) : (
