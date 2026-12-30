@@ -1,8 +1,8 @@
-import { get, put } from "@vercel/blob";
+import { get, put, head } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
 import { routes } from "../routes.mjs";
 
-export async function serve(req, res, storage = { get, put }) {
+export async function serve(req, res, storage = { get, put, head }) {
   res.setHeader("Cache-Control", "private, no-store");
   const fail = (code, message) => res.status(code).json({ message });
   const { origin, host, cookie = "" } = req.headers;
@@ -18,8 +18,15 @@ export async function serve(req, res, storage = { get, put }) {
     /(?:^|;\s*)__Host-apify=([a-f0-9-]{36})(?:;|$)/,
   )?.[1];
   const key = "workspaces/" + (session || randomUUID()) + ".json";
+  // Compare writes against the original object, independent of transfer encoding.
+  const version =
+    session && req.method !== "GET" ? (await storage.head(key)).etag : null;
   const saved = session
-    ? await storage.get(key, { access: "private", useCache: false })
+    ? await storage.get(key, {
+        access: "private",
+        useCache: false,
+        headers: { "Accept-Encoding": "identity" },
+      })
     : null;
   const projects = saved ? await new Response(saved.stream).json() : [];
   let changed = false;
@@ -68,10 +75,10 @@ export async function serve(req, res, storage = { get, put }) {
         await storage.put(key, content, {
           access: "private",
           addRandomSuffix: false,
-          ...(saved ? { allowOverwrite: true, ifMatch: saved.blob.etag } : {}),
+          ...(saved ? { allowOverwrite: true, ifMatch: version } : {}),
         });
       } catch (e) {
-        if (e.name.includes("Precondition"))
+        if (/Precondition|ETag mismatch/i.test(e.name + " " + e.message))
           return fail(409, "Workspace changed. Reload and retry.");
         throw e;
       }

@@ -115,9 +115,10 @@ test("hosted requests persist across instances and isolate browsers", async () =
   const { serve } = await import("./api/handler.js");
   const store = new Map();
   const storage = {
+    head: async () => ({ etag: "test" }),
     get: async (key) =>
       store.has(key)
-        ? { stream: store.get(key), blob: { etag: "test" } }
+        ? { stream: store.get(key), blob: { etag: "encoded-version" } }
         : null,
     put: async (key, value, options) => {
       if (store.has(key)) assert.equal(options.ifMatch, "test");
