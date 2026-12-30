@@ -182,7 +182,9 @@ export function Runner({
         <header>
           Response{" "}
           <strong
-            style={{ color: result.startsWith("2") ? "#77edc0" : "#ffc485" }}
+            style={{
+              color: result.startsWith("2") ? "var(--ivory)" : "var(--sand)",
+            }}
           >
             {result}
           </strong>

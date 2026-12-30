@@ -1,19 +1,37 @@
 @import "tailwindcss";
+:root {
+  --riviera: #183451;
+  --clay: #a9501c;
+  --ivory: #f3ecde;
+  --sand: #d4af83;
+  --paper: #fffcf6;
+  --muted: #526378;
+  --line: #ded5c6;
+  background: var(--paper);
+}
+:focus-visible {
+  outline: 3px solid var(--sand);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--sand);
+  color: var(--riviera);
+}
 body {
   font:
     14px -apple-system,
     BlinkMacSystemFont,
     Arial,
     sans-serif;
-  color: #222639;
+  color: var(--riviera);
 }
 main {
   display: flex;
   height: 100dvh;
 }
 aside {
-  background: #151829;
-  color: #bfc3d7;
+  background: var(--riviera);
+  color: var(--ivory);
   width: 219px;
   padding: 25px 15px;
   display: flex;
@@ -35,7 +53,7 @@ footer,
 h1 {
   font-size: 24px;
   font-weight: 700;
-  color: white;
+  color: var(--ivory);
   margin: 0 10px 20px;
   letter-spacing: -1px;
 }
@@ -45,16 +63,16 @@ svg {
   flex: none;
 }
 h1 svg {
-  color: #a996ff;
+  color: var(--sand);
   width: 31px;
   height: 31px;
 }
 button,
 input,
 select {
-  border: 1px solid #dfe1eb;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: white;
+  background: var(--paper);
   padding: 10px 14px;
   font-size: 13px;
   font-weight: 500;
@@ -65,7 +83,7 @@ select {
 }
 button:hover,
 a:hover {
-  background: #f1efff;
+  background: var(--ivory);
 }
 button:disabled {
   opacity: 0.48;
@@ -81,17 +99,21 @@ aside button {
   gap: 12px;
 }
 aside button:hover {
-  background: #272940;
+  background: #284763;
+}
+aside small {
+  color: var(--sand);
 }
 aside button.active {
-  background: #373057;
-  color: #e2dbff;
+  font-weight: 650;
+  background: var(--sand);
+  color: var(--riviera);
 }
 aside label {
   margin: 26px 12px 10px;
   text-transform: uppercase;
   font-weight: 600;
-  color: #898fa9;
+  color: var(--sand);
   font-size: 10px;
   letter-spacing: 1.5px;
 }
@@ -105,24 +127,28 @@ footer {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #41cea1;
+  background: var(--sand);
 }
 .workspace {
   flex: 1;
+  min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 .top,
 .toolbar {
-  border-bottom: 1px solid #e6e7ee;
+  border-bottom: 1px solid var(--line);
   padding: 14px 30px;
   font-weight: 500;
   flex-wrap: wrap;
 }
+.top {
+  background: var(--ivory);
+}
 .top span,
 .top svg {
-  color: #9096ad;
+  color: var(--muted);
 }
 .toolbar {
   padding-block: 23px;
@@ -137,7 +163,7 @@ h2 {
 }
 p,
 small {
-  color: #767d93;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 400;
 }
@@ -150,43 +176,57 @@ form header button {
   margin-left: auto;
 }
 .primary {
-  background: #6b4ce6;
-  color: white;
-  border-color: #6342d7;
-  box-shadow: 0 2px 5px #6342d733;
+  background: var(--clay);
+  color: var(--paper);
+  border-color: var(--clay);
+  box-shadow: 0 2px 5px #a9501c30;
 }
 .primary:hover {
-  background: #5538c9;
+  background: #853b13;
+}
+.react-flow {
+  --xy-controls-button-background-color: var(--paper);
+  --xy-controls-button-background-color-hover: var(--ivory);
+  --xy-controls-button-color: var(--riviera);
+  --xy-controls-button-border-color: var(--line);
+  --xy-connectionline-stroke: var(--clay);
+}
+.react-flow__controls {
+  border-radius: 9px;
+  overflow: hidden;
+}
+.react-flow__edge-textbg {
+  fill: var(--paper);
+  stroke: var(--sand);
 }
 .canvas {
   flex: 1;
   position: relative;
-  background: #f7f8fc;
+  background: var(--ivory);
 }
 article {
   width: 270px;
-  background: white;
+  background: var(--paper);
   border-radius: 13px;
-  border: 1px solid #daddec;
+  border: 1px solid var(--line);
   box-shadow:
-    0 6px 18px #2534530d,
-    0 2px 4px #2534530a;
-  --accent: #7956e6;
+    0 6px 18px #1834510d,
+    0 2px 4px #1834510a;
+  --accent: var(--riviera);
 }
-.green {
-  --accent: #159880;
+.alternate {
+  --accent: var(--clay);
 }
 article header {
-  background: #f2efff;
+  background: var(--accent);
+  color: var(--paper);
   border-radius: 13px 13px 0 0;
   padding: 14px 16px;
 }
-.green header {
-  background: #e6f8f3;
-}
+
 article header svg,
 article header small {
-  color: var(--accent);
+  color: var(--ivory);
 }
 article header button,
 form header button {
@@ -194,9 +234,12 @@ form header button {
   background: transparent;
   border: none;
 }
+article header button:hover {
+  background: #ffffff24;
+}
 article section {
   padding: 12px 17px;
-  border-top: 1px solid #eeeff6;
+  border-top: 1px solid var(--line);
   font: 13px monospace;
 }
 article small {
@@ -205,14 +248,14 @@ article small {
     Arial;
 }
 article .dot {
-  background: #a9adc2;
+  background: var(--sand);
   margin: 0 5px;
 }
 article .react-flow__handle {
   width: 12px;
   height: 12px;
   background: var(--accent);
-  border: 2px solid white;
+  border: 2px solid var(--paper);
 }
 .seed,
 .hint,
@@ -227,12 +270,12 @@ article .react-flow__handle {
   bottom: auto;
   left: 22px;
   transform: none;
-  color: #797f91;
+  color: var(--muted);
   font-size: 12px;
 }
 .seed input {
   width: 83px;
-  color: #252940;
+  color: var(--riviera);
   padding: 7px;
 }
 .hint {
@@ -250,13 +293,13 @@ article .react-flow__handle {
 a,
 .content button {
   padding: 16px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--line);
   font: 14px monospace;
   margin-bottom: 6px;
   overflow-wrap: anywhere;
 }
 b {
-  color: #09876e;
+  color: var(--clay);
 }
 table {
   width: 100%;
@@ -264,26 +307,29 @@ table {
   margin-top: 20px;
   border-collapse: collapse;
 }
+tbody tr:hover {
+  background: var(--ivory);
+}
 td,
 th {
   padding: 13px;
-  border-bottom: 1px solid #eceef4;
+  border-bottom: 1px solid var(--line);
 }
 th {
-  background: #f5f6fb;
+  background: var(--ivory);
   position: sticky;
   top: 0;
 }
 .overlay {
   position: fixed;
   inset: 0;
-  background: #12142c66;
+  background: #18345180;
   display: grid;
   place-items: center;
   z-index: 10;
 }
 form {
-  background: white;
+  background: var(--paper);
   border-radius: 16px;
   padding: 25px;
   width: min(440px, 96vw);
@@ -307,7 +353,7 @@ form section:last-child {
   margin: 22px 0 0;
 }
 [role="alert"] {
-  color: #aa2445;
+  color: var(--clay);
   padding: 10px;
 }
 @media (max-width: 850px) {
@@ -339,9 +385,14 @@ form section:last-child {
     display: none;
   }
   aside button {
-    padding: 7px;
+    flex-direction: column;
+    white-space: nowrap;
+    padding: 7px 2px;
     font-size: 11px;
     gap: 4px;
+  }
+  .content {
+    padding: 14px;
   }
   .toolbar button {
     padding: 7px;
@@ -372,12 +423,12 @@ form section:last-child {
   width: 100px;
 }
 .bar select:first-child {
-  color: #6041db;
+  color: var(--clay);
   font-weight: 700;
 }
 .url {
-  background: #f5f6fc;
-  border: 1px solid #e2e5ef;
+  background: var(--ivory);
+  border: 1px solid var(--line);
   padding: 8px 12px;
   border-radius: 10px;
   margin: 16px 0;
@@ -389,7 +440,7 @@ form section:last-child {
 }
 .runner textarea,
 .response {
-  border: 1px solid #d9ddeb;
+  border: 1px solid var(--line);
   border-radius: 10px;
   margin: 10px 0 18px;
   width: 100%;
@@ -400,15 +451,15 @@ form section:last-child {
 .runner textarea {
   padding: 14px;
   min-height: 150px;
-  background: #fafbfe;
+  background: var(--paper);
 }
 .response {
-  background: #181b2f;
-  color: #dedff7;
+  background: var(--riviera);
+  color: var(--ivory);
 }
 .response header {
   padding: 12px 18px;
-  border-bottom: 1px solid #373b51;
+  border-bottom: 1px solid #40617d;
   justify-content: space-between;
 }
 .response pre {

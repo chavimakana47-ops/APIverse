@@ -101,7 +101,7 @@ async function request(path: string, body?: Project) {
 }
 function Card({ data: d }: any) {
   return (
-    <article className={d.i % 2 ? "green" : ""}>
+    <article className={d.i % 2 ? "alternate" : ""}>
       <Handle type="target" position={Position.Left} />
       <header>
         <Table2 />
@@ -116,12 +116,12 @@ function Card({ data: d }: any) {
         </button>
       </header>
       <section>
-        <KeyRound color="#d08a11" />
+        <KeyRound color="var(--clay)" />
         id <small>Integer</small>
       </section>
       {d.keys.map((k: string) => (
         <section key={k}>
-          <Link2 color="#6955df" />
+          <Link2 color="var(--riviera)" />
           {k}
           <small>Integer</small>
         </section>
@@ -457,8 +457,8 @@ function App() {
                 ...l,
                 id: String(i),
                 label: "1 : N",
-                labelStyle: { fontWeight: 700, fill: "#6546df" },
-                style: { stroke: "#8264ed", strokeWidth: 2 },
+                labelStyle: { fontWeight: 700, fill: "var(--riviera)" },
+                style: { stroke: "var(--clay)", strokeWidth: 2 },
               }))}
               onConnect={(c) => relation(c.source, c.target)}
               onEdgeClick={(_, e) => {
@@ -481,7 +481,7 @@ function App() {
               fitViewOptions={{ padding: 0.24, maxZoom: 1.12 }}
               deleteKeyCode={null}
             >
-              <Background gap={19} color="#c5c9dc" size={1.3} />
+              <Background gap={19} color="#cbb99f" size={1.3} />
               <Controls showInteractive={false} />
             </ReactFlow>
             {!entities.length && (
