@@ -1,3 +1,4 @@
+import { mutate } from "./writes.mjs";
 import Fastify from "fastify";
 import { DatabaseSync } from "node:sqlite";
 import { generate } from "./model.mjs";
@@ -17,6 +18,7 @@ export function createApp(file = ":memory:") {
       reply.header("Access-Control-Allow-Origin", origin);
     if (
       req.method === "POST" &&
+      !req.url.startsWith("/api/") &&
       (req.headers["x-editor"] !== "local" ||
         (origin &&
           origin !== "http://" + req.headers.host &&
@@ -99,6 +101,31 @@ export function createApp(file = ":memory:") {
         }
       }
       return reply.code(404).send({ message: "Resource not found" });
+    });
+  }
+  app.options("/api/*", async (req, reply) =>
+    reply
+      .header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE")
+      .header("Access-Control-Allow-Headers", "Content-Type")
+      .code(204)
+      .send(),
+  );
+  for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+    app.route({
+      method,
+      url: "/api/:project/:table" + (method === "POST" ? "" : "/:id"),
+      handler: async (req, reply) => {
+        const p = get(req.params.project);
+        if (!p) return reply.code(404).send({ message: "Missing project" });
+        const data = JSON.parse(p.dataset);
+        const { status, result } = mutate(req, JSON.parse(p.schema), data);
+        if (status < 300)
+          db.prepare("UPDATE projects SET dataset=? WHERE id=?").run(
+            JSON.stringify(data),
+            p.id,
+          );
+        return reply.code(status).send(result);
+      },
     });
   }
   return app;

@@ -357,3 +357,70 @@ form section:last-child {
     gap: 4px;
   }
 }
+.runner {
+  max-width: 1050px;
+  margin: auto;
+}
+.bar,
+.url {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bar input {
+  width: 100px;
+}
+.bar select:first-child {
+  color: #6041db;
+  font-weight: 700;
+}
+.url {
+  background: #f5f6fc;
+  border: 1px solid #e2e5ef;
+  padding: 8px 12px;
+  border-radius: 10px;
+  margin: 16px 0;
+}
+.url code {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.runner textarea,
+.response {
+  border: 1px solid #d9ddeb;
+  border-radius: 10px;
+  margin: 10px 0 18px;
+  width: 100%;
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+}
+.runner textarea {
+  padding: 14px;
+  min-height: 150px;
+  background: #fafbfe;
+}
+.response {
+  background: #181b2f;
+  color: #dedff7;
+}
+.response header {
+  padding: 12px 18px;
+  border-bottom: 1px solid #373b51;
+  justify-content: space-between;
+}
+.response pre {
+  padding: 18px;
+  max-height: 340px;
+  overflow: auto;
+  min-height: 100px;
+}
+.runner h3 {
+  font-weight: 600;
+  margin: 24px 0 8px;
+}
+.content input[type="search"] {
+  margin: 4px 10px 4px 0;
+}

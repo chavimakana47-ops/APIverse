@@ -17,6 +17,21 @@ Use **New project** for a blank schema. Add two tables, edit their fields, then 
 
 Run `npm test` for the API, then `npm run build` and `npx playwright test` for the Chrome flows. The browser suite uses a separate in-memory database and requires Google Chrome.
 
+## Try the API
+
+Open **Endpoints**, choose POST and select orders. Send the example body to add a row. Change userId to a missing user to see a 422 response. Use **Data explorer** to search the saved rows. A blank ID on GET returns the collection.
+
+| Method | Example path | Behavior |
+|---|---|---|
+| POST | /api/1/orders | Create with all modeled fields and foreign keys, returning 201 |
+| PUT | /api/1/orders/1 | Replace all fields |
+| PATCH | /api/1/orders/1 | Change only supplied fields |
+| DELETE | /api/1/orders/1 | Remove a row, returning 204 |
+
+IDs are server assigned. Unknown fields, wrong types and invalid references return 422. Missing rows return 404. Deleting a referenced parent returns 409. Status fields accept Pending, Shipped or Delivered. Dates use YYYY-MM-DD.
+
+The diagram displays seed counts. The explorer displays live counts. Regenerating replaces API edits with seeded rows. Undo applies to unsaved schema edits only. Use this on a trusted local machine with synthetic records only. Local browser origins can change the mock data.
+
 ## Planned full release walkthrough
 
 Imagine a store with customers, profiles, orders and products.
@@ -29,7 +44,7 @@ Imagine a store with customers, profiles, orders and products.
 
 ## Project status
 
-This walkthrough describes the planned first release. The current milestone supports one-to-many relationships and read-only generated APIs. Additional relationship types, write operations, response design, scenarios and Chaos Mode remain planned.
+This walkthrough describes the planned first release. The current milestone supports one-to-many relationships and persistent CRUD operations. Additional relationship types, response design, scenarios and Chaos Mode remain planned.
 
 ## Start here
 

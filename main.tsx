@@ -1,3 +1,4 @@
+import { Runner } from "./Runner";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { create } from "zustand";
@@ -35,7 +36,7 @@ type Entity = {
   position: { x: number; y: number };
 };
 type Relation = { source: string; target: string; key: string };
-type Project = {
+export type Project = {
   name: string;
   id?: number;
   seed: number;
@@ -143,8 +144,21 @@ function App() {
   const [projects, list] = useState<Project[]>([]),
     [table, select] = useState(""),
     [rows, fill] = useState<any[]>([]);
+  const [query, search] = useState("");
+  const [history, remember] = useState<{ project: Project; dirty: boolean }[]>(
+    [],
+  );
+  const [revision, refresh] = useState(0);
+  const filtered = rows.filter(
+    (r) =>
+      !query ||
+      Object.values(r).some((v) =>
+        String(v).toLowerCase().includes(query.toLowerCase()),
+      ),
+  );
   const base = "/api/" + p.id + "/";
   function edit(data: Partial<Project>) {
+    remember([...history.slice(-19), { project: p, dirty }]);
     useWorkspace.setState({ project: { ...p, ...data }, dirty: true });
     error("");
     show("");
@@ -213,11 +227,15 @@ function App() {
     return () => {
       active = false;
     };
-  }, [tab, table, p.id, dirty]);
+  }, [tab, table, p.id, dirty, revision]);
+  useEffect(() => {
+    search("");
+  }, [table, tab]);
   function save() {
     const valid = (s: string) => /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(s);
     if (modal === "New project") {
       if (!name.trim()) return error("Enter a project name.");
+      remember([]);
       useWorkspace.setState({
         project: { name: name.trim(), entities: [], links: [], seed: 42 },
         dirty: true,
@@ -290,13 +308,6 @@ function App() {
       keys: links.filter((l) => l.target === t.name).map((l) => l.key),
     },
   }));
-  const routes = entities.flatMap((t) => [
-    t.name,
-    t.name + "/1",
-    ...links
-      .filter((l) => l.source === t.name)
-      .map((l) => t.name + "/1/" + l.target),
-  ]);
   function discard() {
     return (
       p === demo ||
@@ -366,12 +377,23 @@ function App() {
             <h2>{tabs[tab]}</h2>
             <p>
               {entities.length} tables · {links.length} relationships ·{" "}
-              {entities.reduce((s, t) => s + t.count, 0).toLocaleString()} rows{" "}
-              {dirty ? "· Draft" : "· Generated"}
+              {entities.reduce((s, t) => s + t.count, 0).toLocaleString()} seed
+              rows {dirty ? "· Draft" : "· Generated"}
             </p>
           </div>
           {tab === 0 && (
             <>
+              {history.length > 0 && (
+                <button
+                  onClick={() => {
+                    useWorkspace.setState(history[history.length - 1]);
+                    remember(history.slice(0, -1));
+                    error("");
+                  }}
+                >
+                  Undo
+                </button>
+              )}
               <button disabled={entities.length < 2} onClick={() => relation()}>
                 <Link2 />
                 Relationship
@@ -388,18 +410,27 @@ function App() {
               disabled={busy || !entities.length}
               onClick={() =>
                 run(async () => {
+                  if (
+                    p.id &&
+                    !confirm(
+                      "Regenerate this dataset? This replaces all changes made through the API.",
+                    )
+                  )
+                    return;
                   const { id } = await request("/editor/projects", p);
                   useWorkspace.setState({
                     project: { ...p, id },
                     dirty: false,
                   });
+                  remember([]);
+                  refresh((v) => v + 1);
                   select(entities[0].name);
                   go(1);
                 })
               }
             >
               <Play />
-              {busy ? "Working…" : "Generate data"}
+              {busy ? "Working…" : p.id ? "Regenerate data" : "Generate data"}
             </button>
           )}
         </div>
@@ -472,6 +503,7 @@ function App() {
                     onClick={() => {
                       if (discard())
                         run(async () => {
+                          remember([]);
                           useWorkspace.setState({
                             project: await request("/editor/projects/" + q.id),
                             dirty: false,
@@ -491,18 +523,7 @@ function App() {
             ) : dirty ? (
               "Generate data to publish this draft locally."
             ) : tab === 2 ? (
-              routes.map((path) => (
-                <a
-                  key={path}
-                  href={base + path}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <b>GET</b>
-                  {location.origin + base + path}
-                  <ArrowUpRight />
-                </a>
-              ))
+              <Runner project={p} base={base} />
             ) : (
               <>
                 <select
@@ -514,7 +535,16 @@ function App() {
                     <option key={t.name}>{t.name}</option>
                   ))}
                 </select>{" "}
-                <span>{rows.length} records</span>
+                <input
+                  type="search"
+                  placeholder="Search all fields"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />{" "}
+                <span>
+                  {filtered.length} of {rows.length} records
+                </span>
+                {filtered.length === 0 && query && <p>No matching records.</p>}
                 <table>
                   <thead>
                     <tr>
@@ -524,7 +554,7 @@ function App() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((r) => (
+                    {filtered.map((r) => (
                       <tr key={r.id}>
                         {Object.values(r).map((v, i) => (
                           <td key={i}>{String(v)}</td>

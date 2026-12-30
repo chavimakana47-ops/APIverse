@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-12-30 — Local CRUD and request panel
+
+- Completed — Persistent POST, PUT, PATCH and DELETE, foreign key validation, request and response viewer, search and schema undo.
+- Evidence — Two API tests and two Chrome tests passed, including a rejected order followed by a successful create and a 501-row preview.
+- Remaining — Multi-writer conflict detection, custom response rules, scenario reports and Chaos Mode.
+- Next — Add saved expected statuses and isolated invalid-input scenarios.
+
 ## 2026-12-30 — First local prototype
 
 - Completed — Project selection, visual table editing, one-to-many keys, seeded generation, SQLite persistence, data preview and GET routes.
