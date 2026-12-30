@@ -1,0 +1,697 @@
+import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { create } from "zustand";
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  Handle,
+  Position,
+} from "@xyflow/react";
+import {
+  Boxes,
+  Workflow,
+  Database,
+  Braces,
+  Plus,
+  Play,
+  Pencil,
+  Trash2,
+  KeyRound,
+  Link2,
+  Table2,
+  Folder,
+  LayoutGrid,
+  X,
+  ArrowUpRight,
+} from "lucide-react";
+import "@xyflow/react/dist/style.css";
+import "./style.css";
+
+type Entity = {
+  name: string;
+  count: number;
+  fields: { name: string; type: string }[];
+  position: { x: number; y: number };
+};
+type Relation = { source: string; target: string; key: string };
+type Project = {
+  name: string;
+  id?: number;
+  seed: number;
+  entities: Entity[];
+  links: Relation[];
+};
+const demo: Project = {
+  name: "Storefront",
+  seed: 42,
+  entities: [
+    {
+      name: "users",
+      count: 100,
+      position: { x: 0, y: 0 },
+      fields: [
+        { name: "name", type: "Name" },
+        { name: "email", type: "Email" },
+        { name: "active", type: "Boolean" },
+      ],
+    },
+    {
+      name: "orders",
+      count: 500,
+      position: { x: 420, y: 65 },
+      fields: [
+        { name: "amount", type: "Decimal" },
+        { name: "status", type: "Status" },
+        { name: "createdAt", type: "Date" },
+      ],
+    },
+  ],
+  links: [{ source: "users", target: "orders", key: "userId" }],
+};
+const useWorkspace = create<{ project: Project; dirty: boolean }>(() => ({
+  project: demo,
+  dirty: true,
+}));
+const tabs = ["Schema builder", "Data explorer", "Endpoints", "Projects"];
+const icons = [Workflow, Database, Braces, LayoutGrid];
+async function request(path: string, body?: Project) {
+  const res = await fetch(
+    path,
+    body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Editor": "local" },
+          body: JSON.stringify(body),
+        }
+      : {},
+  );
+  const result = await res.json();
+  if (!res.ok) throw Error(result.message);
+  return result;
+}
+function Card({ data: d }: any) {
+  return (
+    <article className={d.i % 2 ? "green" : ""}>
+      <Handle type="target" position={Position.Left} />
+      <header>
+        <Table2 />
+        <strong>{d.name}</strong>
+        <small>{d.count} rows</small>
+        <button
+          className="nodrag"
+          aria-label={"Edit " + d.name}
+          onClick={d.edit}
+        >
+          <Pencil />
+        </button>
+      </header>
+      <section>
+        <KeyRound color="#d08a11" />
+        id <small>Integer</small>
+      </section>
+      {d.keys.map((k: string) => (
+        <section key={k}>
+          <Link2 color="#6955df" />
+          {k}
+          <small>Integer</small>
+        </section>
+      ))}
+      {d.fields.map((f: any) => (
+        <section key={f.name}>
+          <span className="dot" />
+          {f.name}
+          <small>{f.type}</small>
+        </section>
+      ))}
+      <Handle type="source" position={Position.Right} />
+    </article>
+  );
+}
+const nodeTypes = { entity: Card };
+function App() {
+  const { project: p, dirty } = useWorkspace();
+  const { entities, links } = p;
+  const [tab, go] = useState(0),
+    [modal, show] = useState(""),
+    [err, error] = useState(""),
+    [busy, loading] = useState(false);
+  const [draft, set] = useState<Entity>(demo.entities[0]),
+    [idx, index] = useState(-1),
+    [name, rename] = useState("");
+  const [rel, link] = useState<Relation>(demo.links[0]);
+  const [projects, list] = useState<Project[]>([]),
+    [table, select] = useState(""),
+    [rows, fill] = useState<any[]>([]);
+  const base = "/api/" + p.id + "/";
+  function edit(data: Partial<Project>) {
+    useWorkspace.setState({ project: { ...p, ...data }, dirty: true });
+    error("");
+    show("");
+    go(0);
+  }
+  function open(t: string) {
+    error("");
+    show(t);
+  }
+  function entity(i: number) {
+    index(i);
+    set(
+      entities[i] ?? {
+        name: "",
+        count: 100,
+        fields: [],
+        position: {
+          x: i < 0 ? (entities.length % 2) * 420 : 0,
+          y: Math.floor(entities.length / 2) * 350,
+        },
+      },
+    );
+    open("Table");
+  }
+  function relation(source = entities[0]?.name, target = entities[1]?.name) {
+    link({ source, target, key: source?.replace(/s$/, "") + "Id" });
+    open("Relationship");
+  }
+  async function run(fn: () => Promise<void>) {
+    loading(true);
+    error("");
+    try {
+      await fn();
+    } catch (e) {
+      error(String(e));
+    } finally {
+      loading(false);
+    }
+  }
+  async function navigate(i: number) {
+    error("");
+    go(i);
+    if (i === 3) await run(async () => list(await request("/editor/projects")));
+  }
+  useEffect(() => {
+    run(async () => {
+      const all = await request("/editor/projects");
+      if (all.length)
+        useWorkspace.setState({
+          project: await request("/editor/projects/" + all[0].id),
+          dirty: false,
+        });
+    });
+  }, []);
+  useEffect(() => {
+    if (tab !== 1 || dirty || !table) return;
+    let active = true;
+    fill([]);
+    request(base + table)
+      .then((v) => {
+        if (active) fill(v);
+      })
+      .catch((e) => {
+        if (active) error(String(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, table, p.id, dirty]);
+  function save() {
+    const valid = (s: string) => /^[a-zA-Z][a-zA-Z0-9_]{0,31}$/.test(s);
+    if (modal === "New project") {
+      if (!name.trim()) return error("Enter a project name.");
+      useWorkspace.setState({
+        project: { name: name.trim(), entities: [], links: [], seed: 42 },
+        dirty: true,
+      });
+      show("");
+      go(0);
+      return;
+    }
+    if (modal === "Relationship") {
+      if (
+        !rel.source ||
+        !rel.target ||
+        rel.source === rel.target ||
+        links.some((l) => l.source === rel.source && l.target === rel.target) ||
+        !valid(rel.key) ||
+        rel.key === "id" ||
+        entities
+          .find((t) => t.name === rel.target)
+          ?.fields.some((f) => f.name === rel.key) ||
+        links.some((l) => l.target === rel.target && l.key === rel.key)
+      )
+        return error(
+          "Choose two different tables, a new relationship and an unused key.",
+        );
+      edit({ links: [...links, rel] });
+      return;
+    }
+    const old = entities[idx]?.name;
+    if (draft.fields.length > 20 || (idx < 0 && entities.length >= 24))
+      return error("Use up to 24 tables with 20 fields each.");
+    if (
+      !valid(draft.name) ||
+      entities.some((t, i) => t.name === draft.name && i !== idx) ||
+      !Number.isInteger(draft.count) ||
+      draft.count < 1 ||
+      draft.count > 5000
+    )
+      return error(
+        "Use a unique table name starting with a letter and 1–5000 rows.",
+      );
+    const keys = [
+      "id",
+      ...links.filter((l) => l.target === old).map((l) => l.key),
+      ...draft.fields.map((f) => f.name),
+    ];
+    if (keys.some((k) => !valid(k)) || new Set(keys).size !== keys.length)
+      return error(
+        "Use unique field names starting with a letter. ID and relationship keys are reserved.",
+      );
+    edit({
+      entities:
+        idx < 0
+          ? [...entities, draft]
+          : entities.map((t, i) => (i === idx ? draft : t)),
+      links: links.map((l) => ({
+        ...l,
+        source: l.source === old ? draft.name : l.source,
+        target: l.target === old ? draft.name : l.target,
+      })),
+    });
+  }
+  const nodes = entities.map((t, i) => ({
+    id: t.name,
+    position: t.position,
+    type: "entity",
+    data: {
+      ...t,
+      i,
+      edit: () => entity(i),
+      keys: links.filter((l) => l.target === t.name).map((l) => l.key),
+    },
+  }));
+  const routes = entities.flatMap((t) => [
+    t.name,
+    t.name + "/1",
+    ...links
+      .filter((l) => l.source === t.name)
+      .map((l) => t.name + "/1/" + l.target),
+  ]);
+  function discard() {
+    return (
+      p === demo ||
+      !dirty ||
+      !p.entities.length ||
+      confirm("Leave this draft? Any changes since generation will be lost.")
+    );
+  }
+  return (
+    <main>
+      <aside>
+        <h1>
+          <Boxes />
+          Apify
+        </h1>
+        <label>Workspace</label>
+        {tabs.map((t, i) => {
+          const Icon = icons[i];
+          return (
+            <button
+              key={t}
+              className={tab === i ? "active" : ""}
+              onClick={() => {
+                if (i === 1) select(entities[0]?.name);
+                navigate(i);
+              }}
+            >
+              <Icon />
+              {t}
+            </button>
+          );
+        })}
+        <label>Tables · {entities.length}</label>
+        {entities.map((t, i) => (
+          <button key={t.name} onClick={() => entity(i)}>
+            <Table2 />
+            {t.name}
+            <small>{t.count}</small>
+          </button>
+        ))}
+        <footer>
+          <span className="dot" />
+          Local workspace
+        </footer>
+      </aside>
+      <div className="workspace">
+        <header className="top">
+          <Folder />
+          {p.name}
+          <span>/</span>
+          {tabs[tab]}
+          <button
+            className="push"
+            onClick={() => {
+              if (discard()) {
+                rename("");
+                open("New project");
+              }
+            }}
+          >
+            <Plus />
+            New project
+          </button>
+        </header>
+        <div className="toolbar">
+          <div>
+            <h2>{tabs[tab]}</h2>
+            <p>
+              {entities.length} tables · {links.length} relationships ·{" "}
+              {entities.reduce((s, t) => s + t.count, 0).toLocaleString()} rows{" "}
+              {dirty ? "· Draft" : "· Generated"}
+            </p>
+          </div>
+          {tab === 0 && (
+            <>
+              <button disabled={entities.length < 2} onClick={() => relation()}>
+                <Link2 />
+                Relationship
+              </button>
+              <button onClick={() => entity(-1)}>
+                <Plus />
+                Add table
+              </button>
+            </>
+          )}
+          {tab !== 3 && (
+            <button
+              className="primary"
+              disabled={busy || !entities.length}
+              onClick={() =>
+                run(async () => {
+                  const { id } = await request("/editor/projects", p);
+                  useWorkspace.setState({
+                    project: { ...p, id },
+                    dirty: false,
+                  });
+                  select(entities[0].name);
+                  go(1);
+                })
+              }
+            >
+              <Play />
+              {busy ? "Working…" : "Generate data"}
+            </button>
+          )}
+        </div>
+        {err && !modal && <p role="alert">{err}</p>}
+        {tab === 0 ? (
+          <div className="canvas">
+            <ReactFlow
+              key={JSON.stringify(
+                entities.map((t) => [t.name, t.fields.length]),
+              )}
+              nodes={nodes}
+              nodeTypes={nodeTypes}
+              edges={links.map((l, i) => ({
+                ...l,
+                id: String(i),
+                label: "1 : N",
+                labelStyle: { fontWeight: 700, fill: "#6546df" },
+                style: { stroke: "#8264ed", strokeWidth: 2 },
+              }))}
+              onConnect={(c) => relation(c.source, c.target)}
+              onEdgeClick={(_, e) => {
+                if (confirm("Remove this relationship?"))
+                  edit({ links: links.filter((_, i) => String(i) !== e.id) });
+              }}
+              onNodesChange={(changes) => {
+                for (const c of changes)
+                  if (c.type === "position" && c.position)
+                    useWorkspace.setState({
+                      project: {
+                        ...p,
+                        entities: entities.map((t) =>
+                          t.name === c.id ? { ...t, position: c.position! } : t,
+                        ),
+                      },
+                    });
+              }}
+              fitView
+              fitViewOptions={{ padding: 0.24, maxZoom: 1.12 }}
+              deleteKeyCode={null}
+            >
+              <Background gap={19} color="#c5c9dc" size={1.3} />
+              <Controls showInteractive={false} />
+            </ReactFlow>
+            {!entities.length && (
+              <button className="empty" onClick={() => entity(-1)}>
+                <Plus />
+                Create your first table
+              </button>
+            )}
+            <div className="seed">
+              Seed{" "}
+              <input
+                aria-label="Seed"
+                type="number"
+                value={p.seed}
+                onChange={(e) => edit({ seed: +e.target.value })}
+              />
+            </div>
+            <p className="hint">
+              Drag between ports to connect tables. Click a line to remove it.
+            </p>
+          </div>
+        ) : (
+          <div className="content">
+            {tab === 3 ? (
+              projects.length ? (
+                projects.map((q) => (
+                  <button
+                    key={q.id}
+                    onClick={() => {
+                      if (discard())
+                        run(async () => {
+                          useWorkspace.setState({
+                            project: await request("/editor/projects/" + q.id),
+                            dirty: false,
+                          });
+                          go(0);
+                        });
+                    }}
+                  >
+                    <Folder />
+                    {q.name}
+                    <ArrowUpRight />
+                  </button>
+                ))
+              ) : (
+                "Generate data to save your first project."
+              )
+            ) : dirty ? (
+              "Generate data to publish this draft locally."
+            ) : tab === 2 ? (
+              routes.map((path) => (
+                <a
+                  key={path}
+                  href={base + path}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <b>GET</b>
+                  {location.origin + base + path}
+                  <ArrowUpRight />
+                </a>
+              ))
+            ) : (
+              <>
+                <select
+                  aria-label="Table"
+                  value={table}
+                  onChange={(e) => select(e.target.value)}
+                >
+                  {entities.map((t) => (
+                    <option key={t.name}>{t.name}</option>
+                  ))}
+                </select>{" "}
+                <span>{rows.length} records</span>
+                <table>
+                  <thead>
+                    <tr>
+                      {Object.keys(rows[0] ?? {}).map((k) => (
+                        <th key={k}>{k}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.id}>
+                        {Object.values(r).map((v, i) => (
+                          <td key={i}>{String(v)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {modal && (
+        <div className="overlay">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              save();
+            }}
+          >
+            <header>
+              <h2>{modal}</h2>
+              <button type="button" onClick={() => show("")} aria-label="Close">
+                <X />
+              </button>
+            </header>
+            {modal === "New project" ? (
+              <input
+                autoFocus
+                placeholder="Project name"
+                maxLength={60}
+                value={name}
+                onChange={(e) => rename(e.target.value)}
+              />
+            ) : modal === "Table" ? (
+              <>
+                <label>Table name</label>
+                <input
+                  autoFocus
+                  placeholder="products"
+                  value={draft.name}
+                  onChange={(e) =>
+                    set({ ...draft, name: e.target.value.toLowerCase() })
+                  }
+                />
+                <label>Rows</label>
+                <input
+                  type="number"
+                  value={draft.count}
+                  onChange={(e) => set({ ...draft, count: +e.target.value })}
+                />
+                <label>Fields · id is automatic</label>
+                {draft.fields.map((f, i) => (
+                  <section key={i}>
+                    <input
+                      placeholder="Field name"
+                      value={f.name}
+                      onChange={(e) =>
+                        set({
+                          ...draft,
+                          fields: draft.fields.map((v, j) =>
+                            j === i ? { ...v, name: e.target.value } : v,
+                          ),
+                        })
+                      }
+                    />
+                    <select
+                      value={f.type}
+                      onChange={(e) =>
+                        set({
+                          ...draft,
+                          fields: draft.fields.map((v, j) =>
+                            j === i ? { ...v, type: e.target.value } : v,
+                          ),
+                        })
+                      }
+                    >
+                      {[
+                        "Name",
+                        "Email",
+                        "Integer",
+                        "Decimal",
+                        "Boolean",
+                        "Text",
+                        "Status",
+                        "Date",
+                      ].map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      aria-label="Remove field"
+                      onClick={() =>
+                        set({
+                          ...draft,
+                          fields: draft.fields.filter((_, j) => j !== i),
+                        })
+                      }
+                    >
+                      <Trash2 />
+                    </button>
+                  </section>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    set({
+                      ...draft,
+                      fields: [...draft.fields, { name: "", type: "Text" }],
+                    })
+                  }
+                >
+                  <Plus />
+                  Add field
+                </button>
+              </>
+            ) : (
+              <>
+                {(["source", "target"] as const).map((k) => (
+                  <div key={k}>
+                    <label>{k === "source" ? "One" : "Many"}</label>
+                    <select
+                      value={rel[k]}
+                      onChange={(e) => link({ ...rel, [k]: e.target.value })}
+                    >
+                      {entities.map((t) => (
+                        <option key={t.name}>{t.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+                <label>Foreign key</label>
+                <input
+                  value={rel.key}
+                  onChange={(e) => link({ ...rel, key: e.target.value })}
+                />
+              </>
+            )}
+            {err && <p role="alert">{err}</p>}
+            <section>
+              {modal === "Table" && idx >= 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const n = entities[idx].name;
+                    if (confirm("Remove " + n + " and its relationships?"))
+                      edit({
+                        entities: entities.filter((t) => t.name !== n),
+                        links: links.filter(
+                          (l) => l.source !== n && l.target !== n,
+                        ),
+                      });
+                  }}
+                >
+                  Remove table
+                </button>
+              )}
+              <button className="primary push">
+                {modal === "New project" ? "Create project" : "Save"}
+              </button>
+            </section>
+          </form>
+        </div>
+      )}
+    </main>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

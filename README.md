@@ -2,7 +2,22 @@
 
 Apify lets frontend developers design a working mock API while the real backend is still being built. Define fields and relationships once, generate connected test records, then use the same dataset to exercise normal and failing requests.
 
-## Example walkthrough
+## Run the local prototype
+
+Use Node 22.18 or newer in the Node 22 line. Run these commands in the repository folder.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5173 and click **Generate data** to save the Storefront example with 100 users and 500 orders. Choose **Endpoints** to open live JSON. The first project exposes `GET /api/1/users`, `GET /api/1/orders/1` and `GET /api/1/users/1/orders`. Another local frontend can fetch these paths from http://127.0.0.1:3030.
+
+Use **New project** for a blank schema. Add two tables, edit their fields, then connect one parent to many children. Generation saves the draft and replaces the project's previous records. The same seed and model recreate the same values. Unsaved changes disappear on reload. Keep this single-user prototype local and use synthetic data only. Projects live in apify.sqlite.
+
+Run `npm test` for the API, then `npm run build` and `npx playwright test` for the Chrome flows. The browser suite uses a separate in-memory database and requires Google Chrome.
+
+## Planned full release walkthrough
 
 Imagine a store with customers, profiles, orders and products.
 
@@ -14,7 +29,7 @@ Imagine a store with customers, profiles, orders and products.
 
 ## Project status
 
-This walkthrough describes the planned first release. The repository contains design documents only. No server or frontend is available to run yet.
+This walkthrough describes the planned first release. The current milestone supports one-to-many relationships and read-only generated APIs. Additional relationship types, write operations, response design, scenarios and Chaos Mode remain planned.
 
 ## Start here
 

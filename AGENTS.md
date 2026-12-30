@@ -9,4 +9,4 @@ Read README.md, AI_CONTEXT.md, docs/PROGRESS.md and the relevant design notes be
 
 ## Documentation checks
 
-From the repository root, run `git diff --check` for tracked edits. For new files, compare the file list with README.md and resolve every relative Markdown link. Add application commands here after verifying them.
+From the repository root, run `git diff --check` for tracked edits. For new files, compare the file list with README.md and resolve every relative Markdown link. Run `npm test`, `npm run build` and `npx playwright test` with Chrome installed.

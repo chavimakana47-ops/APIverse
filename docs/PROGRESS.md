@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-12-30 — First local prototype
+
+- Completed — Project selection, visual table editing, one-to-many keys, seeded generation, SQLite persistence, data preview and GET routes.
+- Evidence — TypeScript and Vite build, API integration test and two Chrome workflows passed. Checked 100 users and 500 orders and created a school model from scratch.
+- Remaining — CRUD writes, other relationship types, response rules, scenarios and chaos injection. No performance benchmark or multi-user access testing yet.
+- Next — Implement validated order creation and test error responses. See D01 and D02.
+
+
 ## 2026-12-30 — Define the first Apify release
 
 - Completed — Drafted the ten planning documents covering visual modeling, relational data generation, mock endpoints and Chaos Mode.

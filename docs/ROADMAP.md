@@ -4,7 +4,7 @@
 
 - [x] Draft the ten project documents.
 - [ ] Review the scope, local access model and proposed stack with the owner.
-- [ ] Commit the reviewed documents and verify the commit.
+- [x] Commit the reviewed documents and verify the commit.
 
 ## First release
 

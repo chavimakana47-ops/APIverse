@@ -1,5 +1,15 @@
 # Decision log
 
+## D04 — First working slice
+- Date and owner — 2026-12-30, Apify project
+- Status — Implemented for the prototype
+- Context — A local frontend needs linked data before the full scenario engine exists.
+- Alternatives — Implement all cardinalities together or prove one customer and order flow.
+- Choice and reason — React Flow editor, Fastify GET routes and SQLite snapshots let the frontend read related data in one milestone.
+- Consequences — Atomic regeneration is simple but each read parses the snapshot. The normalized design is still a target.
+- Revisit when — Implementing writes or measuring large datasets.
+
+
 ## D01 — Local first release
 
 - Date and owner — 2026-12-30, project owner for review
