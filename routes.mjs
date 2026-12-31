@@ -1,3 +1,4 @@
+import { dashboardRoutes } from "./dashboard-routes.mjs";
 import { sharingRoutes } from "./sharing-routes.mjs";
 import { readRecord, retainStudio, studioRoutes } from "./studio-routes.mjs";
 import { references } from "./rules.mjs";
@@ -33,6 +34,7 @@ export function routes(store) {
     )
       return reply.code(403).send({ message: "Editor only" });
   });
+  dashboardRoutes(app, store);
   sharingRoutes(app, store);
   studioRoutes(app, store);
   const get = store.get;

@@ -80,6 +80,16 @@ This walkthrough describes the planned first release. The app supports all three
 
 Use synthetic data. Shared writes update the same dataset as the editor. Never commit a key or put it in a URL. Browser code exposes keys to its users. Keep private keys on a trusted server. A local link uses loopback and works only on that computer. Use the hosted app to share across devices. Keep access to your owner browser so you can revoke keys.
 
+## Accounts and dashboard
+
+On the production website, open **Projects** or **Sign in**. Google (test audience), GitHub and passkeys each create separate workspaces. Use the same provider and account or the same synced passkey to return on another device. Creating a new passkey creates a new workspace. There is no recovery flow for lost passkeys. Account sessions last seven days.
+
+Existing guest projects remain separate. Use **Copy to account** to copy one into your signed-in workspace without moving its sharing key. Sign out to return to guest data. Save drafts before changing accounts because the switch refreshes open tabs.
+
+Projects shows record counts, stored scenario checks, sharing status and recent changes. Duplicate copies records and scenarios without keys or run history. Trash revokes sharing and keeps a restorable copy that counts toward the storage limit.
+
+Authentication is enabled on apify-five.vercel.app. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in protected production variables only. Redirects use /editor/auth/google/callback and /editor/auth/github/callback. Local development retains the single-user SQLite workspace.
+
 ## Hosted workspace
 
-Vercel routes editor and API requests through a Node function and uses a private Vercel Blob store configured with BLOB_STORE_ID. Each browser gets an HTTP-only cookie on first save. Keep that cookie to retain access. Clearing cookies loses access, and opening an endpoint in another browser will not share the workspace. The hosted snapshot limit is 4 MB per workspace. Use synthetic data only. The local SQLite server remains available for cross-origin frontend development.
+Vercel routes editor and API requests through a Node function and uses a private Vercel Blob store configured with BLOB_STORE_ID. Each guest browser gets an HTTP-only cookie on first save. Keep that cookie to retain access. Clearing cookies loses access, and opening an endpoint in another browser will not share the workspace. The hosted snapshot limit is 4 MB per workspace. Use synthetic data only. The local SQLite server remains available for cross-origin frontend development.

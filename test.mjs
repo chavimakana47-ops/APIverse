@@ -422,3 +422,118 @@ test("shared routes enforce scoped access, rotation and revocation", async (t) =
   await owner(manage, { action: "revoke" });
   assert.equal((await call("GET", write.key)).statusCode, 401);
 });
+test("project dashboard duplicates independently and disables sharing on trash", async (t) => {
+  const app = createApp();
+  t.after(() => app.close());
+  const post = (url, payload) =>
+    app.inject({
+      method: "POST",
+      url,
+      payload,
+      headers: { "x-editor": "local" },
+    });
+  const manage = (action, name) =>
+    post("/editor/dashboard", { action, id: 1, name });
+  const list = async () => (await app.inject("/editor/dashboard")).json().items;
+  await post("/editor/projects", {
+    name: "Original",
+    entities: [{ name: "items", fields: [], count: 5 }],
+    links: [],
+    seed: 42,
+  });
+  const key = (
+    await post("/editor/projects/1/sharing", { action: "issue", mode: "read" })
+  ).json();
+  assert.equal((await manage("copy", "Second")).json().id, 2);
+  assert.equal((await list())[0].shared, false);
+  assert.equal((await list())[0].rows, 5);
+  assert.equal((await manage("rename", "Second")).statusCode, 409);
+  await manage("rename", "Updated");
+  await manage("trash");
+  assert.equal((await app.inject("/api/1/items")).statusCode, 404);
+  assert.equal((await app.inject("/api/2/items")).statusCode, 200);
+  await manage("restore");
+  assert.equal((await app.inject("/api/1/items")).json().length, 5);
+  assert.equal(
+    (
+      await app.inject({
+        url: "/shared/" + key.ref + "/items",
+        headers: { authorization: "Bearer " + key.key },
+      })
+    ).statusCode,
+    401,
+  );
+});
+test("signed-in dashboard copies guest projects without keys and revokes sessions", async () => {
+  const { serve } = await import("./api/handler.js");
+  const { createHash, randomUUID } = await import("node:crypto");
+  const host = "apify-five.vercel.app";
+  const files = new Map();
+  const storage = {
+    head: async () => ({ etag: "v" }),
+    get: async (k) =>
+      files.has(k) ? { stream: files.get(k), blob: { etag: "v" } } : null,
+    put: async (k, v) => files.set(k, v),
+  };
+  let cookie = "";
+  async function call(endpoint, body) {
+    const result = {
+      setHeader(k, v) {
+        if (k === "Set-Cookie" && typeof v === "string")
+          cookie = v.split(";")[0];
+      },
+      status(status) {
+        this.code = status;
+        return this;
+      },
+      json(data) {
+        this.data = data;
+      },
+      end(data) {
+        this.data = JSON.parse(data);
+      },
+    };
+    await serve(
+      {
+        method: body ? "POST" : "GET",
+        headers: {
+          host,
+          origin: "https://" + host,
+          cookie,
+          "x-editor": "local",
+        },
+        query: { endpoint },
+        body,
+      },
+      result,
+      storage,
+    );
+    return result.data;
+  }
+  await call("editor/projects", {
+    name: "Original",
+    entities: [{ name: "items", fields: [], count: 5 }],
+    links: [],
+    seed: 42,
+  });
+  const guest = cookie,
+    session = randomUUID();
+  files.set(
+    "sessions/" + createHash("sha256").update(session).digest("hex") + ".json",
+    JSON.stringify({
+      name: "Test",
+      space: "account-" + randomUUID(),
+      expires: Date.now() + 60000,
+    }),
+  );
+  cookie += "; __Host-account=" + session;
+  assert.equal((await call("editor/dashboard")).guests.length, 1);
+  assert.equal((await call("editor/projects")).length, 0);
+  await call("editor/dashboard", { action: "import", name: "Copy", id: 1 });
+  cookie = "__Host-account=" + session;
+  assert.equal((await call("editor/projects"))[0].name, "Copy");
+  await call("editor/auth/logout", {});
+  assert.deepEqual(await call("editor/projects"), []);
+  cookie = guest;
+  assert.equal((await call("editor/projects"))[0].name, "Original");
+});

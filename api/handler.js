@@ -1,3 +1,4 @@
+import { identity, accountRoute } from "../accounts.mjs";
 import { get, put, head } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
 import { routes } from "../routes.mjs";
@@ -19,6 +20,26 @@ export async function serve(req, res, storage = { get, put, head }) {
   let session = cookie.match(
     /(?:^|;\s*)__Host-apify=([a-f0-9-]{36})(?:;|$)/,
   )?.[1];
+  if (endpoint.startsWith("editor/auth/"))
+    return accountRoute(
+      req,
+      res,
+      storage,
+      endpoint.slice("editor/auth/".length),
+    );
+  const guestSession = session;
+  const account = external ? null : await identity(req, storage);
+  if (account) session = account.space;
+  const guestRows = async () => {
+    if (!account || !guestSession) return [];
+    const guestFile = await storage.get(
+      "workspaces/" + guestSession + ".json",
+      { access: "private", useCache: false },
+    );
+    return guestFile
+      ? (await new Response(guestFile.stream).json()).filter((p) => !p.removed)
+      : [];
+  };
   if (external) {
     res.setHeader("Access-Control-Allow-Origin", "*");
     if (req.method === "OPTIONS") {
@@ -43,9 +64,17 @@ export async function serve(req, res, storage = { get, put, head }) {
     session = (await new Response(pointer.stream).json()).session;
   }
   const key = "workspaces/" + (session || randomUUID()) + ".json";
-  // Compare writes against the original object, independent of transfer encoding.
-  const version =
-    session && req.method !== "GET" ? (await storage.head(key)).etag : null;
+  const versionBefore =
+    session && req.method !== "GET"
+      ? await storage
+          .head(key)
+          .then((h) => h.etag)
+          .catch((e) => {
+            if (account && /not found|does not exist/i.test(e.message))
+              return null;
+            throw e;
+          })
+      : null;
   const saved = session
     ? await storage.get(key, {
         access: "private",
@@ -53,9 +82,21 @@ export async function serve(req, res, storage = { get, put, head }) {
         headers: { "Accept-Encoding": "identity" },
       })
     : null;
+  const version = versionBefore ?? saved?.blob?.etag;
   const projects = saved ? await new Response(saved.stream).json() : [];
   let changed = false;
   const app = routes({
+    all: () => projects,
+    guests: async () =>
+      (await guestRows()).map(({ id, name }) => ({ id, name })),
+    guest: async (id) => (await guestRows()).find((p) => p.id === id),
+    trash(id, removed) {
+      const p = projects.find((p) => p.id === id);
+      if (removed) p.grant = null;
+      p.removed = removed;
+      p.updated = Date.now();
+      changed = true;
+    },
     access: (id) => projects.find((p) => p.id === id)?.grant,
     lookup: (ref) => projects.find((p) => p.grant?.ref === ref)?.grant,
     async authorize(id, grant) {
@@ -69,12 +110,20 @@ export async function serve(req, res, storage = { get, put, head }) {
       project.grant = grant ? { ...grant, id } : null;
       changed = true;
     },
-    get: (id) => projects.find((p) => String(p.id) === String(id)),
-    list: () => projects.map(({ id, name }) => ({ id, name })),
+    get: (id) =>
+      projects.find((p) => !p.removed && String(p.id) === String(id)),
+    list: () =>
+      projects.filter((p) => !p.removed).map(({ id, name }) => ({ id, name })),
     save(id, [name, schema, dataset]) {
       if (projects.some((p) => p.name === name && p.id !== id))
         throw Error("UNIQUE");
-      const project = { id: id || projects.length + 1, name, schema, dataset };
+      const project = {
+        id: id || projects.length + 1,
+        updated: Date.now(),
+        name,
+        schema,
+        dataset,
+      };
       if (id)
         Object.assign(
           projects.find((p) => p.id === id),
@@ -85,7 +134,10 @@ export async function serve(req, res, storage = { get, put, head }) {
       return project.id;
     },
     update(id, dataset) {
-      projects.find((p) => p.id === id).dataset = dataset;
+      Object.assign(
+        projects.find((p) => p.id === id),
+        { dataset, updated: Date.now() },
+      );
       changed = true;
     },
   });

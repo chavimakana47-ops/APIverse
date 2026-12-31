@@ -9,7 +9,26 @@ export function createApp(file = ":memory:") {
   db.exec(
     "CREATE TABLE IF NOT EXISTS grants (id INTEGER PRIMARY KEY, ref TEXT UNIQUE, mode TEXT, hash TEXT, created TEXT)",
   );
+  for (const col of ["updated", "removed"])
+    if (
+      !db
+        .prepare("PRAGMA table_info(projects)")
+        .all()
+        .some((c) => c.name === col)
+    )
+      db.exec("ALTER TABLE projects ADD COLUMN " + col + " INTEGER DEFAULT 0");
+  db.exec(
+    "CREATE TRIGGER IF NOT EXISTS created AFTER INSERT ON projects BEGIN UPDATE projects SET updated=unixepoch()*1000 WHERE id=new.id; END; CREATE TRIGGER IF NOT EXISTS modified AFTER UPDATE OF name,schema,dataset,removed ON projects BEGIN UPDATE projects SET updated=unixepoch()*1000 WHERE id=new.id; END;",
+  );
   const app = routes({
+    all: () => db.prepare("SELECT * FROM projects ORDER BY id DESC").all(),
+    trash(id, removed) {
+      if (removed) db.prepare("DELETE FROM grants WHERE id=?").run(id);
+      db.prepare("UPDATE projects SET removed=? WHERE id=?").run(
+        Number(removed),
+        id,
+      );
+    },
     access: (id) => db.prepare("SELECT * FROM grants WHERE id=?").get(id),
     lookup: (ref) => db.prepare("SELECT * FROM grants WHERE ref=?").get(ref),
     authorize(id, grant) {
@@ -22,9 +41,14 @@ export function createApp(file = ":memory:") {
         grant.created,
       );
     },
-    get: (id) => db.prepare("SELECT * FROM projects WHERE id=?").get(id),
+    get: (id) =>
+      db.prepare("SELECT * FROM projects WHERE removed=0 AND id=?").get(id),
     list: () =>
-      db.prepare("SELECT id,name FROM projects ORDER BY id DESC").all(),
+      db
+        .prepare(
+          "SELECT id,name FROM projects WHERE removed=0 ORDER BY id DESC",
+        )
+        .all(),
     save(id, args) {
       if (id) {
         db.prepare(

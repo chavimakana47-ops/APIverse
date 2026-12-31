@@ -1,3 +1,4 @@
+import { Dashboard, hosted, send } from "./Dashboard";
 import { Studio } from "./Studio";
 import { FieldRules, type Field } from "./FieldRules";
 import { Chaos } from "./Chaos";
@@ -29,7 +30,6 @@ import {
   Folder,
   LayoutGrid,
   X,
-  ArrowUpRight,
 } from "lucide-react";
 import "@xyflow/react/dist/style.css";
 import "./style.css";
@@ -161,7 +161,7 @@ const nodeTypes = { entity: Card };
 function App() {
   const { project: p, dirty } = useWorkspace();
   const { entities, links } = p;
-  const [tab, go] = useState(0),
+  const [tab, go] = useState(location.search.includes("projects=1") ? 3 : 0),
     [modal, show] = useState(""),
     [err, error] = useState(""),
     [busy, loading] = useState(false);
@@ -169,7 +169,9 @@ function App() {
     [idx, index] = useState(-1),
     [name, rename] = useState("");
   const [rel, link] = useState<Relation>(demo.links[0]);
-  const [projects, list] = useState<Project[]>([]),
+  const [user, setUser] = useState<{ name?: string; providers: string[] }>({
+      providers: [],
+    }),
     [table, select] = useState(""),
     [rows, fill] = useState<any[]>([]);
   const [query, search] = useState("");
@@ -229,17 +231,32 @@ function App() {
   async function navigate(i: number) {
     error("");
     go(i);
-    if (i === 3) await run(async () => list(await request("/editor/projects")));
   }
   useEffect(() => {
+    const channel =
+      hosted && typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel("apify-session")
+        : null;
+    if (channel) {
+      channel.onmessage = () => location.replace("/");
+      if (location.search.includes("authChanged")) {
+        channel.postMessage("reload");
+        window.history.replaceState(null, "", "/?projects=1");
+      }
+    }
     run(async () => {
-      const all = await request("/editor/projects");
+      const [all, account] = await Promise.all([
+        request("/editor/projects"),
+        hosted ? send("/editor/auth/status") : null,
+      ]);
+      if (account) setUser(account);
       if (all.length)
         useWorkspace.setState({
           project: await request("/editor/projects/" + all[0].id),
           dirty: false,
         });
     });
+    return () => channel?.close();
   }, []);
   useEffect(() => {
     if (tab !== 1 || dirty || !table) return;
@@ -386,7 +403,7 @@ function App() {
           <span className="dot" />
           {["localhost", "127.0.0.1"].includes(location.hostname)
             ? "Local workspace"
-            : "Browser workspace"}
+            : user.name || "Browser workspace"}
         </footer>
       </aside>
       <div className="workspace">
@@ -395,8 +412,13 @@ function App() {
           {p.name}
           <span>/</span>
           {tabs[tab]}
+          {hosted && (
+            <button className="push" onClick={() => navigate(3)}>
+              {user.name || "Sign in"}
+            </button>
+          )}
           <button
-            className="push"
+            className={hosted ? "" : "push"}
             onClick={() => {
               if (discard()) {
                 rename("");
@@ -411,11 +433,15 @@ function App() {
         <div className="toolbar">
           <div>
             <h2>{tabs[tab]}</h2>
-            <p>
-              {entities.length} tables · {links.length} relationships ·{" "}
-              {entities.reduce((s, t) => s + t.count, 0).toLocaleString()} seed
-              rows {dirty ? "· Draft" : "· Generated"}
-            </p>
+            {tab === 3 ? (
+              <p>Manage projects, records and shared APIs.</p>
+            ) : (
+              <p>
+                {entities.length} tables · {links.length} relationships ·{" "}
+                {entities.reduce((s, t) => s + t.count, 0).toLocaleString()}{" "}
+                seed rows {dirty ? "· Draft" : "· Generated"}
+              </p>
+            )}
           </div>
           {tab === 0 && (
             <>
@@ -532,30 +558,20 @@ function App() {
         ) : (
           <div className="content">
             {tab === 3 ? (
-              projects.length ? (
-                projects.map((q) => (
-                  <button
-                    key={q.id}
-                    onClick={() => {
-                      if (discard())
-                        run(async () => {
-                          remember([]);
-                          useWorkspace.setState({
-                            project: await request("/editor/projects/" + q.id),
-                            dirty: false,
-                          });
-                          go(0);
-                        });
-                    }}
-                  >
-                    <Folder />
-                    {q.name}
-                    <ArrowUpRight />
-                  </button>
-                ))
-              ) : (
-                "Generate data to save your first project."
-              )
+              <Dashboard
+                current={p.id}
+                user={user}
+                discard={discard}
+                open={(id) => {
+                  if (discard())
+                    run(async () => {
+                      const project = await request("/editor/projects/" + id);
+                      remember([]);
+                      useWorkspace.setState({ project, dirty: false });
+                      go(0);
+                    });
+                }}
+              />
             ) : dirty ? (
               "Generate data to save this draft."
             ) : tab === 5 ? (

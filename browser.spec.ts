@@ -222,3 +222,27 @@ test("share a project with a separate browser origin and revoke access", async (
     await client.close();
   }
 });
+test("dashboard project management", async ({ page }) => {
+  page.on("dialog", async (d) => {
+    await d.accept(d.type() === "prompt" ? "Dashboard copy" : "");
+  });
+  await page.goto("http://127.0.0.1:4178");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.locator("article").first().waitFor();
+  await click("New project");
+  await page.getByPlaceholder("Project name").fill("Inventory");
+  await click("Create project");
+  await click("Add table");
+  await page.getByPlaceholder("products").fill("parts");
+  await click("Save");
+  await click("Generate data");
+  await expect(page.locator("tbody tr")).toHaveCount(100, { timeout: 15000 });
+  await click("Projects");
+  await click("Duplicate Inventory");
+  await click("Trash Dashboard copy");
+  await click("Trash (1)");
+  await click("Restore");
+  await click("Back to projects");
+  await expect(page.getByText("Dashboard copy", { exact: true })).toBeVisible();
+});

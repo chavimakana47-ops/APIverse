@@ -778,3 +778,90 @@ form section:last-child {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.dashboard {
+  max-width: 1120px;
+  margin: auto;
+}
+.dashboard fieldset {
+  min-width: 0;
+}
+.dashboard h3 {
+  font-weight: 650;
+  font-size: 18px;
+}
+.dashboard header,
+.dashboard section,
+.account {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.dashboard header {
+  margin-top: 20px;
+}
+.account {
+  background: var(--riviera);
+  color: var(--ivory);
+  border-radius: 15px;
+  padding: 22px;
+  justify-content: space-between;
+  gap: 18px;
+}
+.account p {
+  color: var(--ivory);
+  max-width: 520px;
+  line-height: 1.5;
+}
+.content .dashboard button {
+  font:
+    500 13px -apple-system,
+    Arial;
+  padding: 10px 12px;
+  margin: 0;
+}
+.account button {
+  color: var(--riviera);
+}
+.dashboard details {
+  padding: 16px;
+  background: var(--ivory);
+  border-radius: 12px;
+  margin-top: 12px;
+}
+.dashboard summary {
+  cursor: pointer;
+}
+.dashboard details section {
+  margin-top: 12px;
+  justify-content: space-between;
+}
+.projectGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.projectCard {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 4px 12px #18345109;
+}
+.projectCard header {
+  margin: 0 0 18px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.projectCard header svg {
+  color: var(--clay);
+}
+.projectCard section {
+  margin-top: 20px;
+}
+.projectCard .primary {
+  margin-right: auto !important;
+}
+.dashboard input[type="search"] {
+  margin-left: auto;
+}

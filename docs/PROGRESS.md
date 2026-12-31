@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-12-31 — Accounts and project management
+
+- Added hosted Google, GitHub and passkey authentication, guest project copies, account sessions and project statistics.
+- Verified local project duplication, renaming, Trash, restore, sharing revocation and account isolation with simulated storage.
+- Google is configured for a test audience. Local SQLite remains single-user.
+
+
 ## 2026-12-31 — Project sharing
 
 - Added opt-in bearer keys, project-specific base URLs, permission selection, rotation and revocation.
