@@ -71,6 +71,15 @@ This walkthrough describes the planned first release. The app supports all three
 - [Engineering practices](docs/BEST_PRACTICES.md), [decision log](docs/DECISIONS.md) and [progress](docs/PROGRESS.md)
 - [AI context](AI_CONTEXT.md) and [coding assistant instructions](AGENTS.md)
 
+## Share a mock API
+
+1. Generate a project and open **Endpoints → Share API**. Sharing is off until you create a key.
+2. Choose read-only or read/write and select **Create key**. Copy the key before leaving Endpoints. The key covers every mock table in this project, including future tables.
+3. Copy the shared base URL and append a path such as `/users` or `/users/1/orders`. Send the key as an Authorization bearer token. Use the JavaScript example in the panel. No owner cookie is required.
+4. **Rotate key** replaces the one active key and keeps the URL. **Revoke key** disables the link. Permission changes take effect on rotation.
+
+Use synthetic data. Shared writes update the same dataset as the editor. Never commit a key or put it in a URL. Browser code exposes keys to its users. Keep private keys on a trusted server. A local link uses loopback and works only on that computer. Use the hosted app to share across devices. Keep access to your owner browser so you can revoke keys.
+
 ## Hosted workspace
 
 Vercel routes editor and API requests through a Node function and uses a private Vercel Blob store configured with BLOB_STORE_ID. Each browser gets an HTTP-only cookie on first save. Keep that cookie to retain access. Clearing cookies loses access, and opening an endpoint in another browser will not share the workspace. The hosted snapshot limit is 4 MB per workspace. Use synthetic data only. The local SQLite server remains available for cross-origin frontend development.

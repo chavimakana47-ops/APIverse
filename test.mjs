@@ -126,7 +126,13 @@ test("hosted requests persist across instances and isolate browsers", async () =
     },
   };
   let cookie = "";
-  async function call(endpoint, method = "GET", body) {
+  async function call(
+    endpoint,
+    method = "GET",
+    body,
+    authorization = "",
+    expected = 200,
+  ) {
     const res = {
       status(code) {
         this.code = code;
@@ -148,16 +154,20 @@ test("hosted requests persist across instances and isolate browsers", async () =
         query: { endpoint },
         body,
         headers: {
+          authorization,
           cookie,
           "x-editor": "local",
           host: "example.com",
-          origin: "https://example.com",
+          origin: endpoint.startsWith("shared/")
+            ? "https://client.example"
+            : "https://example.com",
         },
       },
       res,
       storage,
     );
-    assert.ok(res.code < 300, JSON.stringify(res.value));
+    if (expected >= 400) assert.equal(res.code, expected);
+    else assert.ok(res.code < 300);
     return res.value;
   }
   assert.deepEqual(await call("editor/projects"), []);
@@ -172,7 +182,21 @@ test("hosted requests persist across instances and isolate browsers", async () =
   assert.equal((await call("api/1/items")).length, 2);
   await call("api/1/items/2", "DELETE");
   assert.equal((await call("api/1/items")).length, 1);
+  const share = await call("editor/projects/1/sharing", "POST", {
+    action: "issue",
+    mode: "read",
+  });
+  const ownerCookie = cookie;
   cookie = "";
+  const path = "shared/" + share.ref + "/items";
+  const auth = "Bearer " + share.key;
+  assert.equal((await call(path, "GET", undefined, auth)).length, 1);
+  await call(path, "POST", {}, auth, 403);
+  assert.equal(cookie, "");
+  cookie = ownerCookie;
+  await call("editor/projects/1/sharing", "POST", { action: "revoke" });
+  cookie = "";
+  await call(path, "GET", undefined, auth, 401);
   assert.deepEqual(await call("editor/projects"), []);
 });
 test("cardinality, constraints, isolated checks and faults", async (t) => {
@@ -349,4 +373,52 @@ test("studio response rules, isolated CRUD scenarios, persistence and raw record
   assert.deepEqual(await read(root + "/studio"), results);
   await studio("reset", rule);
   assert.deepEqual(await read(api), original);
+});
+test("shared routes enforce scoped access, rotation and revocation", async (t) => {
+  const app = createApp();
+  t.after(() => app.close());
+  const owner = (url, payload) =>
+    app.inject({
+      method: "POST",
+      url,
+      payload,
+      headers: { "x-editor": "local" },
+    });
+  const create = (name) =>
+    owner("/editor/projects", {
+      name,
+      seed: 1,
+      entities: [{ name: "items", fields: [], count: 2 }],
+      links: [],
+    });
+  await create("First");
+  await create("Other");
+  const manage = "/editor/projects/1/sharing";
+  const issue = async (mode) =>
+    (await owner(manage, { action: "issue", mode })).json();
+  const read = await issue("read");
+  const url = "/shared/" + read.ref + "/items";
+  const call = (method, key, path = url, payload) =>
+    app.inject({
+      method,
+      url: path,
+      headers: {
+        origin: "https://client.example",
+        ...(key ? { authorization: "Bearer " + key } : {}),
+      },
+      payload,
+    });
+  assert.equal((await call("OPTIONS")).statusCode, 204);
+  assert.equal((await call("GET")).statusCode, 401);
+  assert.equal((await call("GET", read.key)).json().length, 2);
+  assert.equal((await call("POST", read.key, url, {})).statusCode, 403);
+  assert.equal((await app.inject(manage)).json().key, undefined);
+  const write = await issue("write");
+  assert.equal(write.ref, read.ref);
+  assert.equal((await call("GET", read.key)).statusCode, 401);
+  assert.equal((await call("POST", write.key, url, {})).statusCode, 201);
+  assert.equal((await app.inject("/api/2/items")).json().length, 2);
+  assert.equal((await call("DELETE", write.key, url + "/3")).statusCode, 204);
+  await owner(manage, { action: "revoke" });
+  assert.equal((await call("GET", write.key)).statusCode, 401);
 });

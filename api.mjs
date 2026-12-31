@@ -6,7 +6,22 @@ export function createApp(file = ":memory:") {
     "CREATE TABLE IF NOT EXISTS projects (id INTEGER PRIMARY KEY, name TEXT UNIQUE, schema TEXT, dataset TEXT)",
   );
 
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS grants (id INTEGER PRIMARY KEY, ref TEXT UNIQUE, mode TEXT, hash TEXT, created TEXT)",
+  );
   const app = routes({
+    access: (id) => db.prepare("SELECT * FROM grants WHERE id=?").get(id),
+    lookup: (ref) => db.prepare("SELECT * FROM grants WHERE ref=?").get(ref),
+    authorize(id, grant) {
+      if (!grant) return db.prepare("DELETE FROM grants WHERE id=?").run(id);
+      db.prepare("INSERT OR REPLACE INTO grants VALUES (?,?,?,?,?)").run(
+        id,
+        grant.ref,
+        grant.mode,
+        grant.hash,
+        grant.created,
+      );
+    },
     get: (id) => db.prepare("SELECT * FROM projects WHERE id=?").get(id),
     list: () =>
       db.prepare("SELECT id,name FROM projects ORDER BY id DESC").all(),

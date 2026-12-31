@@ -6,17 +6,42 @@ export async function serve(req, res, storage = { get, put, head }) {
   res.setHeader("Cache-Control", "private, no-store");
   const fail = (code, message) => res.status(code).json({ message });
   const { origin, host, cookie = "" } = req.headers;
-  if (origin && origin !== "https://" + host)
-    return fail(403, "Use your own browser workspace");
+
   const endpoint = req.query.endpoint;
   if (
     typeof endpoint !== "string" ||
-    !/^(editor|api)\/[a-zA-Z0-9_/]+$/.test(endpoint)
+    !/^(editor|api|shared)\/[a-zA-Z0-9_/-]+$/.test(endpoint)
   )
     return fail(404, "Unknown endpoint");
-  const session = cookie.match(
+  const external = endpoint.startsWith("shared/");
+  if (!external && origin && origin !== "https://" + host)
+    return fail(403, "Use your own browser workspace");
+  let session = cookie.match(
     /(?:^|;\s*)__Host-apify=([a-f0-9-]{36})(?:;|$)/,
   )?.[1];
+  if (external) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    if (req.method === "OPTIONS") {
+      res.setHeader(
+        "Access-Control-Allow-Methods",
+        "GET, POST, PUT, PATCH, DELETE",
+      );
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Authorization, Content-Type",
+      );
+      return res.status(204).end();
+    }
+    const ref = endpoint.split("/")[1];
+    if (!/^[0-9a-f-]{36}$/.test(ref) || !req.headers.authorization)
+      return fail(401, "Missing or invalid API key.");
+    const pointer = await storage.get("links/" + ref + ".json", {
+      access: "private",
+      useCache: false,
+    });
+    if (!pointer) return fail(401, "Missing or invalid API key.");
+    session = (await new Response(pointer.stream).json()).session;
+  }
   const key = "workspaces/" + (session || randomUUID()) + ".json";
   // Compare writes against the original object, independent of transfer encoding.
   const version =
@@ -31,6 +56,19 @@ export async function serve(req, res, storage = { get, put, head }) {
   const projects = saved ? await new Response(saved.stream).json() : [];
   let changed = false;
   const app = routes({
+    access: (id) => projects.find((p) => p.id === id)?.grant,
+    lookup: (ref) => projects.find((p) => p.grant?.ref === ref)?.grant,
+    async authorize(id, grant) {
+      const project = projects.find((p) => p.id === id);
+      if (grant && !project.grant)
+        await storage.put(
+          "links/" + grant.ref + ".json",
+          JSON.stringify({ session }),
+          { access: "private", addRandomSuffix: false },
+        );
+      project.grant = grant ? { ...grant, id } : null;
+      changed = true;
+    },
     get: (id) => projects.find((p) => String(p.id) === String(id)),
     list: () => projects.map(({ id, name }) => ({ id, name })),
     save(id, [name, schema, dataset]) {
@@ -56,6 +94,7 @@ export async function serve(req, res, storage = { get, put, head }) {
       url: "/" + endpoint,
       method: req.method,
       headers: {
+        authorization: req.headers.authorization || "",
         "x-apify-fault": req.headers["x-apify-fault"] || "",
         "x-editor": req.headers["x-editor"] || "",
         ...(["POST", "PUT", "PATCH"].includes(req.method)

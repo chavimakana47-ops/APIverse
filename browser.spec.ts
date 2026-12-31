@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { test, expect } from "@playwright/test";
 test.use({ channel: "chrome" });
 test("Storefront preview and saved model", async ({ page }) => {
@@ -145,4 +146,79 @@ test("publish a response, run a saved scenario and reload analytics", async ({
   ).toBeVisible();
   await click("Data explorer");
   await expect(page.locator("tbody tr")).toHaveCount(100);
+});
+test("share a project with a separate browser origin and revoke access", async ({
+  page,
+  browser,
+}) => {
+  page.on("dialog", (d) => d.accept());
+  await page.goto("http://127.0.0.1:4178");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await expect(page.locator("article").first()).toBeVisible();
+  await click("New project");
+  await page.getByPlaceholder("Project name").fill("External demo");
+  await click("Create project");
+  await click("Add table");
+  await page.getByPlaceholder("products").fill("products");
+  await click("Save");
+  await click("Generate data");
+  await expect(page.locator("tbody tr")).toHaveCount(100, { timeout: 12000 });
+  await click("Endpoints");
+  await page.getByText("Share API", { exact: false }).first().click();
+  await click("Create key");
+  const key = await page.getByLabel("New API key").inputValue();
+  const url = (await page.locator(".sharing code").innerText()) + "/products";
+  const client = await browser.newPage();
+  const frontend = createServer((req, res) =>
+    res.end("<title>External frontend</title>"),
+  );
+  await new Promise<void>((resolve) =>
+    frontend.listen(0, "127.0.0.1", resolve),
+  );
+  const address = frontend.address();
+  if (!address || typeof address === "string") throw Error("No test port");
+  await client.goto("http://127.0.0.1:" + address.port);
+  const run = (key: string, method = "GET") =>
+    client.evaluate(
+      async ({ key, url, method }) => {
+        const res = await fetch(url, {
+          method,
+          credentials: "omit",
+          headers: {
+            Authorization: "Bearer " + key,
+            ...(method === "POST"
+              ? { "Content-Type": "application/json" }
+              : {}),
+          },
+          body: method === "POST" ? "{}" : undefined,
+        });
+        const data = await res.json();
+        return [res.status, Array.isArray(data) ? data.length : 0];
+      },
+      { key, url, method },
+    );
+  try {
+    expect(await run(key)).toEqual([200, 100]);
+    expect((await run(key, "POST"))[0]).toBe(403);
+    await page.getByLabel("Key permissions").selectOption("write");
+    await click("Rotate key");
+    await expect(page.getByText("Read & write", { exact: true })).toBeVisible({
+      timeout: 12000,
+    });
+    const next = await page.getByLabel("New API key").inputValue();
+    expect((await run(key))[0]).toBe(401);
+    expect((await run(next, "POST"))[0]).toBe(201);
+    expect(await run(next)).toEqual([200, 101]);
+    await click("Revoke key");
+    await expect(page.getByText(/Key revoked/)).toBeVisible({ timeout: 12000 });
+    expect((await run(next))[0]).toBe(401);
+  } finally {
+    if (await page.getByRole("button", { name: "Revoke key" }).isVisible()) {
+      await click("Revoke key");
+      await page.getByText(/Key revoked/).waitFor({ timeout: 12000 });
+    }
+    frontend.close();
+    await client.close();
+  }
 });

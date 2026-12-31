@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-12-31 — Project sharing
+
+- Added opt-in bearer keys, project-specific base URLs, permission selection, rotation and revocation.
+- Tested separate browser access without owner cookies, rejected writes, successful writes and revoked keys.
+- Limit — One active key per project. No automatic expiry.
+
+
 ## 2026-12-31 — Test studio
 
 - Completed — GET projections and envelopes, saved CRUD scenarios, status and path checks, and recent run analytics.

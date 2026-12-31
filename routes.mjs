@@ -1,3 +1,4 @@
+import { sharingRoutes } from "./sharing-routes.mjs";
 import { readRecord, retainStudio, studioRoutes } from "./studio-routes.mjs";
 import { references } from "./rules.mjs";
 import { mutate } from "./writes.mjs";
@@ -8,6 +9,10 @@ import { generate } from "./model.mjs";
 export function routes(store) {
   const app = Fastify();
   app.addHook("onRequest", async (req, reply) => {
+    if (req.url.startsWith("/shared/")) {
+      reply.header("Access-Control-Allow-Origin", "*");
+      return;
+    }
     const origin = req.headers.origin;
     if (origin && !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin))
       return reply.code(403).send({ message: "Local requests only" });
@@ -28,6 +33,7 @@ export function routes(store) {
     )
       return reply.code(403).send({ message: "Editor only" });
   });
+  sharingRoutes(app, store);
   studioRoutes(app, store);
   const get = store.get;
   app.get("/editor/projects", async () => store.list());

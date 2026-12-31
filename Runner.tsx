@@ -1,3 +1,4 @@
+import { Sharing } from "./Sharing";
 import { useState } from "react";
 import { Copy, Send, ArrowUpRight } from "lucide-react";
 const examples: Record<string, unknown> = {
@@ -106,6 +107,7 @@ export function Runner({
   }
   return (
     <div className="runner">
+      <Sharing key={p.id} id={p.id!} table={table} />
       <div className="bar">
         <select
           disabled={busy}

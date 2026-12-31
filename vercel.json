@@ -8,6 +8,10 @@
     {
       "source": "/api/:id(\\d+)/:path*",
       "destination": "/api/handler?endpoint=api/:id/:path*"
+    },
+    {
+      "source": "/shared/:path*",
+      "destination": "/api/handler?endpoint=shared/:path*"
     }
   ]
 }

@@ -715,3 +715,66 @@ form section:last-child {
     padding: 14px;
   }
 }
+.sharing {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin-bottom: 20px;
+  background: var(--ivory);
+}
+.sharing summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 15px 18px;
+}
+.sharing summary span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--clay);
+}
+.sharing summary:after {
+  content: "+";
+  font-size: 18px;
+}
+.sharing[open] summary:after {
+  content: "−";
+}
+.shareBody {
+  padding: 0 18px 14px;
+}
+.sharing section {
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.sharing input {
+  min-width: 0;
+  flex: 1;
+}
+.content .sharing button {
+  padding: 10px 12px;
+  font:
+    500 13px -apple-system,
+    Arial;
+  margin: 0;
+  color: var(--riviera);
+}
+.content .sharing .primary {
+  color: var(--paper);
+}
+.sharing p {
+  line-height: 1.6;
+}
+.secret {
+  background: var(--paper);
+  border: 1px solid var(--sand);
+  padding: 15px;
+  border-radius: 10px;
+  margin: 14px 0;
+}
+.sharing .response pre {
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
