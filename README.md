@@ -40,6 +40,16 @@ Choose a relationship in the diagram. One-to-one uses a unique foreign key and n
 
 After generating data, open **Chaos Mode**. Input validation exercises PUT rules using a disposable copy of the first row. Expand a result to inspect its input. Response simulation injects 500, 503, delay or timeout into the selected GET requests only. The percentage is the probability per request. Neither mode edits the dataset.
 
+## Test studio
+
+Open **Test studio** after generating data.
+
+1. In **Responses**, select a collection or single-record GET route. Pick fields and enter an optional envelope key such as `data`. Apply the response to publish it. Status 204 sends no body. Related-record reads, data explorer and validation checks still use the original records.
+2. Create a scenario from the preview or open **Scenarios**. Choose a CRUD method, table and expected status. Optionally require a response path such as `data.0.id`. Save up to 30 cases per project. Run one or all against independent copies of the current dataset. Simulated writes never modify stored rows.
+3. In **Analytics**, inspect the latest 100 checks, actual statuses, missing keys, pass rate and processing times. These measure server logic and exclude network latency and Chaos Mode injections.
+
+Regeneration preserves scenarios and history. A response rule is dropped if its table or selected fields disappear. Review saved scenarios after renaming tables.
+
 ## Planned full release walkthrough
 
 Imagine a store with customers, profiles, orders and products.
@@ -52,7 +62,7 @@ Imagine a store with customers, profiles, orders and products.
 
 ## Project status
 
-This walkthrough describes the planned first release. The app supports all three relationship types, persistent CRUD operations and isolated Chaos Mode runs. Custom response design, saved scenarios and automatic browser recovery checks remain planned.
+This walkthrough describes the planned first release. The app supports all three relationship types, persistent CRUD operations and isolated Chaos Mode runs. GET response configuration and saved CRUD scenarios are available in Test studio. Automatic frontend recovery checks remain planned.
 
 ## Start here
 

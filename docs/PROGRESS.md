@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-12-31 — Test studio
+
+- Completed — GET projections and envelopes, saved CRUD scenarios, status and path checks, and recent run analytics.
+- Evidence — Five API tests and four local Chrome workflows passed, including persistence after reload, a failing path assertion and isolated delete checks.
+- Limits — No external targets, chained writes or automated frontend recovery checks.
+
+
 ## 2026-12-30 — Field rules, relationship types and Chaos Mode
 
 - Added one-to-one and many-to-many links, field constraints, isolated validation comparisons and per-request response simulation.

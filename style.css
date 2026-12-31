@@ -379,7 +379,7 @@ form section:last-child {
     padding: 4px;
   }
   aside label,
-  aside button:nth-of-type(n + 6),
+  aside button:nth-of-type(n + 7),
   footer,
   h1 {
     display: none;
@@ -568,4 +568,150 @@ form section:last-child {
   padding: 10px;
   background: var(--ivory);
   border-radius: 8px;
+}
+.studio {
+  max-width: 1100px;
+  margin: auto;
+}
+.studio nav,
+.stats,
+.choices,
+.timeline,
+.studio [role="status"] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.studio nav button[aria-pressed="true"] {
+  background: var(--riviera);
+  color: var(--ivory);
+}
+.studio fieldset,
+.studioGrid > div,
+.studio label {
+  min-width: 0;
+}
+.studioGrid {
+  display: grid;
+  align-items: start;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.sheet,
+.case,
+.stats > div {
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+}
+.studio h3 {
+  font-size: 19px;
+  font-weight: 650;
+}
+.studio h4 {
+  font-weight: 600;
+  margin: 18px 0 12px;
+}
+.studio label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  flex: 1;
+  margin-top: 16px;
+}
+.studio :is(input:not([type="checkbox"]), select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.studio textarea {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font: 13px monospace;
+}
+.choices label {
+  display: flex;
+  gap: 7px;
+  flex: none;
+  margin: 0;
+  padding: 8px;
+  background: var(--paper);
+  border-radius: 6px;
+  accent-color: var(--clay);
+}
+.studio section {
+  flex-wrap: wrap;
+}
+.studio .content button,
+.content .studio button {
+  font:
+    500 13px -apple-system,
+    Arial;
+  padding: 10px 12px;
+  margin-bottom: 0;
+}
+.studio section:last-child,
+.studio .try,
+.case,
+.stats {
+  margin-top: 16px;
+}
+.stats > div {
+  flex: 1;
+  min-width: 95px;
+}
+.stats strong {
+  display: block;
+  font-size: 26px;
+}
+.timeline {
+  flex-wrap: nowrap;
+  gap: 3px;
+  margin: 12px 0;
+}
+.timeline span {
+  height: 16px;
+  flex: 1;
+  border-radius: 3px;
+  background: var(--riviera);
+}
+.timeline .failed {
+  background: var(--clay);
+}
+.scroll {
+  overflow: auto;
+}
+.studio .response {
+  margin-top: 0;
+}
+@media (max-width: 960px) {
+  .studioGrid {
+    grid-template-columns: 1fr;
+  }
+  .studio nav {
+    gap: 4px;
+  }
+  .content .studio nav button {
+    font-size: 12px;
+    padding: 9px;
+  }
+}
+@media (max-width: 600px) {
+  aside button {
+    min-width: 0;
+    flex-direction: row;
+    justify-content: center;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sheet {
+    padding: 14px;
+  }
 }

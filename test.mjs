@@ -278,3 +278,75 @@ test("cardinality, constraints, isolated checks and faults", async (t) => {
   await save();
   assert.equal((await read("users/2/groups")).length, 2);
 });
+test("studio response rules, isolated CRUD scenarios, persistence and raw records", async (t) => {
+  const app = createApp();
+  t.after(() => app.close());
+  const schema = {
+    name: "Suite",
+    seed: 42,
+    entities: [
+      { name: "users", count: 3, fields: [{ name: "name", type: "Name" }] },
+    ],
+    links: [],
+  };
+  const post = (url, payload) =>
+    app.inject({
+      method: "POST",
+      url,
+      payload,
+      headers: { "x-editor": "local" },
+    });
+  const { id } = (await post("/editor/projects", schema)).json();
+  const root = "/editor/projects/" + id;
+  const studio = (action, item) => post(root + "/studio", { action, item });
+  const api = "/api/" + id + "/users";
+  const read = async (url) => (await app.inject(url)).json();
+  const original = await read(api);
+  const rule = {
+    table: "users",
+    fields: ["id"],
+    scope: "list",
+    status: 202,
+    wrap: "data",
+  };
+  assert.equal(
+    (await studio("apply", { ...rule, fields: ["missing"] })).statusCode,
+    422,
+  );
+  assert.equal(
+    (await studio("apply", { ...rule, status: 204 })).statusCode,
+    422,
+  );
+  assert.equal((await studio("apply", rule)).statusCode, 200);
+  assert.equal((await app.inject(api)).statusCode, 202);
+  assert.deepEqual(
+    (await read(api)).data,
+    original.map(({ id }) => ({ id })),
+  );
+  assert.deepEqual(await read(root + "/rows/users"), original);
+  const scenario = {
+    name: "List",
+    method: "GET",
+    record: "",
+    table: "users",
+    expected: 202,
+    path: "data.0.id",
+  };
+  for (const item of [
+    scenario,
+    { ...scenario, path: "data.0.name" },
+    { ...scenario, method: "DELETE", record: "1", expected: 204, path: "" },
+    { ...scenario, method: "POST", expected: 422, input: {}, path: "message" },
+  ])
+    assert.equal((await studio("save", item)).statusCode, 200);
+  const results = (await studio("run")).json();
+  assert.deepEqual(
+    results.runs.map((r) => r.passed),
+    [true, false, true, true],
+  );
+  assert.deepEqual(await read(api + "/1"), original[0]);
+  await post("/editor/projects", { ...schema, id });
+  assert.deepEqual(await read(root + "/studio"), results);
+  await studio("reset", rule);
+  assert.deepEqual(await read(api), original);
+});

@@ -1,3 +1,4 @@
+import { Studio } from "./Studio";
 import { FieldRules, type Field } from "./FieldRules";
 import { Chaos } from "./Chaos";
 import { Runner } from "./Runner";
@@ -12,6 +13,7 @@ import {
   Position,
 } from "@xyflow/react";
 import {
+  ChartColumn,
   Zap,
   Boxes,
   Workflow,
@@ -88,8 +90,9 @@ const tabs = [
   "Endpoints",
   "Projects",
   "Chaos Mode",
+  "Test studio",
 ];
-const icons = [Workflow, Database, Braces, LayoutGrid, Zap];
+const icons = [Workflow, Database, Braces, LayoutGrid, Zap, ChartColumn];
 async function request(path: string, body?: Project) {
   const res = await fetch(
     path,
@@ -242,7 +245,7 @@ function App() {
     if (tab !== 1 || dirty || !table) return;
     let active = true;
     fill([]);
-    request(base + table)
+    request("/editor/projects/" + p.id + "/rows/" + table)
       .then((v) => {
         if (active) fill(v);
       })
@@ -555,6 +558,8 @@ function App() {
               )
             ) : dirty ? (
               "Generate data to save this draft."
+            ) : tab === 5 ? (
+              <Studio project={p} />
             ) : tab === 4 ? (
               <Chaos project={p} base={base} />
             ) : tab === 2 ? (

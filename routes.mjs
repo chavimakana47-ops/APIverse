@@ -1,3 +1,4 @@
+import { readRecord, retainStudio, studioRoutes } from "./studio-routes.mjs";
 import { references } from "./rules.mjs";
 import { mutate } from "./writes.mjs";
 import Fastify from "fastify";
@@ -27,6 +28,7 @@ export function routes(store) {
     )
       return reply.code(403).send({ message: "Editor only" });
   });
+  studioRoutes(app, store);
   const get = store.get;
   app.get("/editor/projects", async () => store.list());
   app.get("/editor/projects/:id", async (req, reply) => {
@@ -52,7 +54,15 @@ export function routes(store) {
     }
     const args = [
       name.trim(),
-      JSON.stringify({ entities, links, seed }),
+      JSON.stringify({
+        entities,
+        links,
+        seed,
+        studio: retainStudio(id ? JSON.parse(get(id).schema) : null, {
+          entities,
+          links,
+        }),
+      }),
       JSON.stringify(data),
     ];
     try {
@@ -95,9 +105,17 @@ export function routes(store) {
       if (p) {
         const data = JSON.parse(p.dataset);
         if (Object.hasOwn(data, table)) {
-          if (!id) return data[table];
+          if (!child) {
+            const { status, result } = readRecord(
+              JSON.parse(p.schema),
+              data,
+              table,
+              id,
+            );
+            return reply.code(status).send(result);
+          }
           const row = data[table].find((r) => String(r.id) === id);
-          if (row && !child) return row;
+
           const relations = JSON.parse(p.schema).links;
           const link = relations.find(
             (l) => l.source === table && l.target === child,

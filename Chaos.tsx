@@ -36,7 +36,7 @@ export function Chaos({
     wait(true);
     try {
       if (validation) {
-        const read = await fetch(base + table);
+        const read = await fetch("/editor/projects/" + p.id + "/rows/" + table);
         if (!read.ok) throw Error("Could not read the selected table.");
         const rows = await read.json();
         if (!rows.length) throw Error("Add a record before running checks.");

@@ -105,3 +105,44 @@ test("field constraints, many-to-many and both chaos modes", async ({
     page.getByRole("cell", { name: "Timeout", exact: true }),
   ).toHaveCount(2);
 });
+test("publish a response, run a saved scenario and reload analytics", async ({
+  page,
+}) => {
+  page.on("dialog", (d) => d.accept());
+  await page.goto("http://127.0.0.1:4178");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await expect(page.locator("article").first()).toBeVisible();
+  await click("New project");
+  await page.getByPlaceholder("Project name").fill("Studio demo");
+  await click("Create project");
+  await click("Add table");
+  await page.getByPlaceholder("products").fill("items");
+  await click("Save");
+  await click("Generate data");
+  await expect(page.locator("tbody tr")).toHaveCount(100);
+  await click("Test studio");
+  await page.getByLabel("Envelope key").fill("data");
+  await click("Apply response");
+  await expect(page.getByText(/Response published/)).toBeVisible({
+    timeout: 12000,
+  });
+  await click("Create scenario from preview");
+  await page.getByLabel("Required response path").fill("data.0.id");
+  await click("Save scenario");
+  await click("Run all");
+  await expect(
+    page.getByRole("cell", { name: "Pass", exact: true }),
+  ).toBeVisible({ timeout: 12000 });
+  await page.reload();
+  await expect(page.getByText(/seed rows · Generated/)).toBeVisible({
+    timeout: 12000,
+  });
+  await click("Test studio");
+  await click("Analytics");
+  await expect(
+    page.getByRole("cell", { name: "Pass", exact: true }),
+  ).toBeVisible();
+  await click("Data explorer");
+  await expect(page.locator("tbody tr")).toHaveCount(100);
+});
