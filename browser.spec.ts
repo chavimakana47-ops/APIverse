@@ -57,3 +57,51 @@ test("build a project from scratch", async ({ page }) => {
   ).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(100);
 });
+test("field constraints, many-to-many and both chaos modes", async ({
+  page,
+}) => {
+  page.on("dialog", (d) => d.accept());
+  await page.goto("http://127.0.0.1:4178");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await expect(page.locator("article").first()).toBeVisible();
+  await click("New project");
+  await page.getByPlaceholder("Project name").fill("Advanced");
+  await click("Create project");
+  for (const name of ["teams", "players"]) {
+    await click("Add table");
+    await page.getByPlaceholder("products").fill(name);
+    await click("Add field");
+    await page.getByPlaceholder("Field name").fill("score");
+    await page.locator("form select").selectOption("Integer");
+    await page.locator("summary").click();
+    await page.getByLabel("min", { exact: true }).fill("10");
+    await page.getByLabel("max", { exact: true }).fill("500");
+    await page.getByLabel("unique", { exact: true }).check();
+    await click("Save");
+  }
+  await click("Relationship");
+  await page.getByLabel("Relationship type").selectOption("M:N");
+  await click("Save");
+  await click("Generate data");
+  await expect(page.locator("tbody tr")).toHaveCount(100);
+  await click("Chaos Mode");
+  await page
+    .getByRole("combobox", { name: "Table", exact: true })
+    .selectOption("players");
+  await click("Run checks");
+  await expect(page.getByText("9 of 9 checks passed")).toBeVisible({
+    timeout: 30000,
+  });
+  await page.getByLabel("Test mode").selectOption("inject");
+  await page.getByLabel("Requests").selectOption("1");
+  await click("Simulate");
+  await expect(page.getByText("Simulated", { exact: true })).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Fault", exact: true })
+    .selectOption("timeout");
+  await click("Simulate");
+  await expect(
+    page.getByRole("cell", { name: "Timeout", exact: true }),
+  ).toHaveCount(2);
+});

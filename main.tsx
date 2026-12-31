@@ -1,3 +1,5 @@
+import { FieldRules, type Field } from "./FieldRules";
+import { Chaos } from "./Chaos";
 import { Runner } from "./Runner";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -10,6 +12,7 @@ import {
   Position,
 } from "@xyflow/react";
 import {
+  Zap,
   Boxes,
   Workflow,
   Database,
@@ -32,10 +35,15 @@ import "./style.css";
 type Entity = {
   name: string;
   count: number;
-  fields: { name: string; type: string }[];
+  fields: Field[];
   position: { x: number; y: number };
 };
-type Relation = { source: string; target: string; key: string };
+type Relation = {
+  kind?: "1:1" | "1:N" | "M:N";
+  source: string;
+  target: string;
+  key: string;
+};
 export type Project = {
   name: string;
   id?: number;
@@ -74,8 +82,14 @@ const useWorkspace = create<{ project: Project; dirty: boolean }>(() => ({
   project: demo,
   dirty: true,
 }));
-const tabs = ["Schema builder", "Data explorer", "Endpoints", "Projects"];
-const icons = [Workflow, Database, Braces, LayoutGrid];
+const tabs = [
+  "Schema builder",
+  "Data explorer",
+  "Endpoints",
+  "Projects",
+  "Chaos Mode",
+];
+const icons = [Workflow, Database, Braces, LayoutGrid, Zap];
 async function request(path: string, body?: Project) {
   const res = await fetch(
     path,
@@ -119,18 +133,21 @@ function Card({ data: d }: any) {
         <KeyRound color="var(--clay)" />
         id <small>Integer</small>
       </section>
-      {d.keys.map((k: string) => (
+      {d.keys.map(({ key: k, kind }: Relation) => (
         <section key={k}>
           <Link2 color="var(--riviera)" />
           {k}
-          <small>Integer</small>
+          <small>{kind === "M:N" ? "Integer[]" : "Integer"}</small>
         </section>
       ))}
       {d.fields.map((f: any) => (
         <section key={f.name}>
           <span className="dot" />
           {f.name}
-          <small>{f.type}</small>
+          <small>
+            {f.unique ? "Unique · " : ""}
+            {f.type}
+          </small>
         </section>
       ))}
       <Handle type="source" position={Position.Right} />
@@ -313,9 +330,15 @@ function App() {
       ...t,
       i,
       edit: () => entity(i),
-      keys: links.filter((l) => l.target === t.name).map((l) => l.key),
+      keys: links.filter((l) => l.target === t.name),
     },
   }));
+  const columns = [
+    "id",
+    ...links.filter((l) => l.target === table).map((l) => l.key),
+    ...(entities.find((t) => t.name === table)?.fields.map((f) => f.name) ??
+      []),
+  ];
   function discard() {
     return (
       p === demo ||
@@ -456,7 +479,7 @@ function App() {
               edges={links.map((l, i) => ({
                 ...l,
                 id: String(i),
-                label: "1 : N",
+                label: l.kind ?? "1:N",
                 labelStyle: { fontWeight: 700, fill: "var(--riviera)" },
                 style: { stroke: "var(--clay)", strokeWidth: 2 },
               }))}
@@ -532,6 +555,8 @@ function App() {
               )
             ) : dirty ? (
               "Generate data to save this draft."
+            ) : tab === 4 ? (
+              <Chaos project={p} base={base} />
             ) : tab === 2 ? (
               <Runner project={p} base={base} />
             ) : (
@@ -558,7 +583,7 @@ function App() {
                 <table>
                   <thead>
                     <tr>
-                      {Object.keys(rows[0] ?? {}).map((k) => (
+                      {columns.map((k) => (
                         <th key={k}>{k}</th>
                       ))}
                     </tr>
@@ -566,8 +591,12 @@ function App() {
                   <tbody>
                     {filtered.map((r) => (
                       <tr key={r.id}>
-                        {Object.values(r).map((v, i) => (
-                          <td key={i}>{String(v)}</td>
+                        {columns.map((k) => (
+                          <td key={k}>
+                            {Object.hasOwn(r, k)
+                              ? JSON.stringify(r[k])?.replace(/^"|"$/g, "")
+                              : "—"}
+                          </td>
                         ))}
                       </tr>
                     ))}
@@ -619,56 +648,72 @@ function App() {
                 />
                 <label>Fields · id is automatic</label>
                 {draft.fields.map((f, i) => (
-                  <section key={i}>
-                    <input
-                      placeholder="Field name"
-                      value={f.name}
-                      onChange={(e) =>
+                  <div className="field" key={i}>
+                    <section>
+                      <input
+                        placeholder="Field name"
+                        value={f.name}
+                        onChange={(e) =>
+                          set({
+                            ...draft,
+                            fields: draft.fields.map((v, j) =>
+                              j === i ? { ...v, name: e.target.value } : v,
+                            ),
+                          })
+                        }
+                      />
+                      <select
+                        value={f.type}
+                        onChange={(e) =>
+                          set({
+                            ...draft,
+                            fields: draft.fields.map((v, j) =>
+                              j === i
+                                ? { name: v.name, type: e.target.value }
+                                : v,
+                            ),
+                          })
+                        }
+                      >
+                        {[
+                          "Name",
+                          "Email",
+                          "Integer",
+                          "Decimal",
+                          "Boolean",
+                          "Text",
+                          "Status",
+                          "Date",
+                        ].map((t) => (
+                          <option key={t}>{t}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        aria-label="Remove field"
+                        onClick={() =>
+                          set({
+                            ...draft,
+                            fields: draft.fields.filter((_, j) => j !== i),
+                          })
+                        }
+                      >
+                        <Trash2 />
+                      </button>
+                    </section>
+                    <FieldRules
+                      key={f.type}
+                      field={f}
+                      update={(field) =>
                         set({
                           ...draft,
                           fields: draft.fields.map((v, j) =>
-                            j === i ? { ...v, name: e.target.value } : v,
+                            i === j ? field : v,
                           ),
                         })
                       }
                     />
-                    <select
-                      value={f.type}
-                      onChange={(e) =>
-                        set({
-                          ...draft,
-                          fields: draft.fields.map((v, j) =>
-                            j === i ? { ...v, type: e.target.value } : v,
-                          ),
-                        })
-                      }
-                    >
-                      {[
-                        "Name",
-                        "Email",
-                        "Integer",
-                        "Decimal",
-                        "Boolean",
-                        "Text",
-                        "Status",
-                        "Date",
-                      ].map((t) => (
-                        <option key={t}>{t}</option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      aria-label="Remove field"
-                      onClick={() =>
-                        set({
-                          ...draft,
-                          fields: draft.fields.filter((_, j) => j !== i),
-                        })
-                      }
-                    >
-                      <Trash2 />
-                    </button>
-                  </section>
+                  </div>
                 ))}
                 <button
                   type="button"
@@ -685,12 +730,45 @@ function App() {
               </>
             ) : (
               <>
+                <label>
+                  Relationship type
+                  <select
+                    value={rel.kind ?? "1:N"}
+                    onChange={(e) =>
+                      link({
+                        ...rel,
+                        kind: e.target.value as Relation["kind"],
+                        key:
+                          rel.source.replace(/s$/, "") +
+                          (e.target.value === "M:N" ? "Ids" : "Id"),
+                      })
+                    }
+                  >
+                    <option value="1:N">One to many</option>
+                    <option value="1:1">One to one</option>
+                    <option value="M:N">Many to many</option>
+                  </select>
+                </label>
                 {(["source", "target"] as const).map((k) => (
                   <div key={k}>
-                    <label>{k === "source" ? "One" : "Many"}</label>
+                    <label>
+                      {k === "source" ? "Source table" : "Target table"}
+                    </label>
                     <select
                       value={rel[k]}
-                      onChange={(e) => link({ ...rel, [k]: e.target.value })}
+                      onChange={(e) =>
+                        link({
+                          ...rel,
+                          [k]: e.target.value,
+                          ...(k === "source"
+                            ? {
+                                key:
+                                  e.target.value.replace(/s$/, "") +
+                                  (rel.kind === "M:N" ? "Ids" : "Id"),
+                              }
+                            : {}),
+                        })
+                      }
                     >
                       {entities.map((t) => (
                         <option key={t.name}>{t.name}</option>
@@ -698,7 +776,10 @@ function App() {
                     </select>
                   </div>
                 ))}
-                <label>Foreign key</label>
+                <label>
+                  {rel.kind === "M:N" ? "ID array" : "Foreign key"} on{" "}
+                  {rel.target}
+                </label>
                 <input
                   value={rel.key}
                   onChange={(e) => link({ ...rel, key: e.target.value })}

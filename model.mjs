@@ -1,3 +1,4 @@
+import { generator } from "./rules.mjs";
 import { Faker, en } from "@faker-js/faker";
 
 export function generate({ entities, links, seed }) {
@@ -56,13 +57,16 @@ export function generate({ entities, links, seed }) {
         );
       used.add(f.name);
     }
+    const builders = fields.map((f) =>
+      generator(f, count, fake, types[f.type]),
+    );
     rows[name] = Array.from({ length: count }, (_, i) => {
       const row = { id: i + 1 };
-      for (const f of fields) row[f.name] = types[f.type]();
+      fields.forEach((f, j) => (row[f.name] = builders[j](i)));
       return row;
     });
   }
-  for (const { source, target, key } of links) {
+  for (const { source, target, key, kind = "1:N" } of links) {
     const p = rows[source],
       c = rows[target];
     if (
@@ -73,7 +77,27 @@ export function generate({ entities, links, seed }) {
       Object.hasOwn(c[0], key)
     )
       fail("Choose distinct tables and a unique foreign key.");
-    c.forEach((r, i) => (r[key] = (i % p.length) + 1));
+    if (!["1:N", "1:1", "M:N"].includes(kind))
+      fail("Unknown relationship type.");
+    if (kind === "1:1" && c.length > p.length)
+      fail(
+        target +
+          " needs at least " +
+          c.length +
+          " distinct " +
+          source +
+          " rows.",
+      );
+    c.forEach((r, i) => {
+      const first = (i % p.length) + 1;
+      r[key] =
+        kind === "M:N"
+          ? Array.from(
+              { length: Math.min(2, p.length) },
+              (_, j) => ((i + j) % p.length) + 1,
+            )
+          : first;
+    });
   }
   return rows;
 }

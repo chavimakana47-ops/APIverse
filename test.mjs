@@ -175,3 +175,106 @@ test("hosted requests persist across instances and isolate browsers", async () =
   cookie = "";
   assert.deepEqual(await call("editor/projects"), []);
 });
+test("cardinality, constraints, isolated checks and faults", async (t) => {
+  const app = createApp();
+  t.after(() => app.close());
+  const schema = {
+    name: "advanced",
+    seed: 12,
+    entities: [
+      {
+        name: "users",
+        count: 3,
+        fields: [
+          { name: "age", type: "Integer", min: 18, max: 20, unique: true },
+        ],
+      },
+      {
+        name: "profiles",
+        count: 2,
+        fields: [
+          { name: "level", type: "Text", choices: ["A", "B"], default: "A" },
+          { name: "note", type: "Text", nullable: true, required: false },
+        ],
+      },
+      { name: "groups", count: 2, fields: [] },
+    ],
+    links: [
+      { source: "users", target: "profiles", key: "userId", kind: "1:1" },
+      { source: "users", target: "groups", key: "userIds", kind: "M:N" },
+    ],
+  };
+  const call = (method, url, payload, headers = {}) =>
+    app.inject({
+      method,
+      url,
+      payload,
+      headers: { "x-editor": "local", ...headers },
+    });
+  const save = () => call("POST", "/editor/projects", schema);
+  const id = (await save()).json().id;
+  const api = "/api/" + id + "/";
+  const read = async (path) => (await call("GET", api + path)).json();
+  const users = await read("users");
+  assert.deepEqual(users.map((u) => u.age).sort(), [18, 19, 20]);
+  assert.equal((await read("users/2/groups")).length, 2);
+  assert.equal(
+    (await call("POST", api + "users", { age: 17 })).statusCode,
+    422,
+  );
+  assert.equal(
+    (await call("POST", api + "users", { age: 18 })).statusCode,
+    409,
+  );
+  assert.equal(
+    (await call("POST", api + "profiles", { userId: 1 })).statusCode,
+    409,
+  );
+  const profile = await call("POST", api + "profiles", {
+    userId: 3,
+    note: null,
+  });
+  assert.equal(profile.json().level, "A");
+  assert.equal(
+    (await call("PATCH", api + "profiles/3", { level: "Z" })).statusCode,
+    422,
+  );
+  assert.equal(
+    (await call("PATCH", api + "groups/1", { userIds: [1, 1] })).statusCode,
+    422,
+  );
+  assert.equal(
+    (await call("PATCH", api + "groups/1", { userIds: [3] })).statusCode,
+    200,
+  );
+  assert.equal((await read("users/2/groups")).length, 1);
+  assert.deepEqual(
+    (await read("groups/1/users")).map((r) => r.id),
+    [3],
+  );
+  assert.equal((await call("DELETE", api + "users/3")).statusCode, 409);
+  assert.equal(
+    (
+      await call("POST", "/editor/projects/" + id + "/check", {
+        table: "groups",
+        id: 1,
+        body: { userIds: [2] },
+      })
+    ).statusCode,
+    200,
+  );
+  assert.deepEqual((await read("groups/1")).userIds, [3]);
+  assert.equal(
+    (await call("GET", api + "users", undefined, { "x-apify-fault": "503" }))
+      .statusCode,
+    503,
+  );
+  assert.deepEqual(await read("users"), users);
+  schema.id = id;
+  schema.entities[1].count = 4;
+  assert.equal((await save()).statusCode, 422);
+  assert.deepEqual((await read("groups/1")).userIds, [3]);
+  schema.entities[1].count = 2;
+  await save();
+  assert.equal((await read("users/2/groups")).length, 2);
+});

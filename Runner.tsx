@@ -25,13 +25,30 @@ export function Runner({
     [result, status] = useState(""),
     [busy, wait] = useState(false),
     [copied, copy] = useState(false);
+  const paths = [
+    ...p.links,
+    ...p.links
+      .filter(
+        (l) =>
+          l.kind === "M:N" &&
+          !p.links.some((x) => x.source === l.target && x.target === l.source),
+      )
+      .map((l) => ({ ...l, source: l.target, target: l.source })),
+  ];
   function sample(table: string) {
     const row = Object.fromEntries(
       p.entities
         .find((t) => t.name === table)!
-        .fields.map((f) => [f.name, examples[f.type]]),
+        .fields.map((f) => [
+          f.name,
+          f.default ??
+            f.choices?.[0] ??
+            f.min ??
+            (f.max !== undefined ? Math.min(f.max, 10) : examples[f.type]),
+        ]),
     );
-    for (const l of p.links) if (l.target === table) row[l.key] = 1;
+    for (const l of p.links)
+      if (l.target === table) row[l.key] = l.kind === "M:N" ? [1] : 1;
     return JSON.stringify(row, null, 2);
   }
   const [body, write] = useState(() => sample(target));
@@ -120,8 +137,11 @@ export function Runner({
           {p.entities.map((t) => (
             <option key={t.name}>{t.name}</option>
           ))}
-          {p.links.map((l) => (
-            <option key={l.key + l.target} value={l.source + "/" + l.target}>
+          {paths.map((l) => (
+            <option
+              key={l.source + "/" + l.target}
+              value={l.source + "/" + l.target}
+            >
               {l.source} → {l.target}
             </option>
           ))}
@@ -196,7 +216,7 @@ export function Runner({
         .flatMap((t) => [
           t.name,
           t.name + "/1",
-          ...p.links
+          ...paths
             .filter((l) => l.source === t.name)
             .map((l) => t.name + "/1/" + l.target),
         ])

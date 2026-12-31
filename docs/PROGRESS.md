@@ -1,5 +1,12 @@
 # Progress log
 
+## 2026-12-30 — Field rules, relationship types and Chaos Mode
+
+- Added one-to-one and many-to-many links, field constraints, isolated validation comparisons and per-request response simulation.
+- Tested relationship updates, blocked deletes, reset, failed generation, input validation and simulated faults.
+- Next — Save reusable scenarios. Current reports last only while the panel is open.
+
+
 ## 2026-12-30 — Local CRUD and request panel
 
 - Completed — Persistent POST, PUT, PATCH and DELETE, foreign key validation, request and response viewer, search and schema undo.

@@ -1,26 +1,4 @@
-function valid(type, v) {
-  switch (type) {
-    case "Integer":
-      return Number.isSafeInteger(v);
-    case "Decimal":
-      return Number.isFinite(v);
-    case "Boolean":
-      return typeof v === "boolean";
-    case "Email":
-      return typeof v === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
-    case "Date":
-      return (
-        typeof v === "string" &&
-        /^\d{4}-\d\d-\d\d$/.test(v) &&
-        Number.isFinite(Date.parse(v)) &&
-        new Date(v).toISOString().startsWith(v)
-      );
-    case "Status":
-      return ["Pending", "Shipped", "Delivered"].includes(v);
-    default:
-      return typeof v === "string" && !!v.trim();
-  }
-}
+import { validField, references } from "./rules.mjs";
 export function mutate({ method, params: { table, id }, body }, schema, data) {
   const rows = data[table];
   const error = (status, message) => ({ status, result: { message } });
@@ -34,7 +12,7 @@ export function mutate({ method, params: { table, id }, body }, schema, data) {
     for (const l of schema.links)
       if (
         l.source === table &&
-        data[l.target].some((r) => r[l.key] === existing.id)
+        data[l.target].some((r) => references(l, r, existing.id))
       )
         return error(
           409,
@@ -61,15 +39,41 @@ export function mutate({ method, params: { table, id }, body }, schema, data) {
     ...(method === "PATCH" ? existing : {}),
     ...body,
   };
-  for (const f of fields)
-    if (!Object.hasOwn(row, f.name) || !valid(f.type, row[f.name]))
-      return error(422, f.name + " requires " + f.type);
-  for (const l of links)
-    if (!data[l.source].some((r) => r.id === row[l.key]))
-      return error(
-        422,
-        l.key + " must reference an existing " + l.source + " record",
-      );
+
+  for (const f of fields) {
+    if (!Object.hasOwn(row, f.name)) {
+      if (f.default !== undefined) row[f.name] = f.default;
+      else if (f.required === false) continue;
+      else return error(422, f.name + " is required");
+    }
+    const value = row[f.name];
+    if (!validField(f, value))
+      return error(422, f.name + " violates " + f.type + " rules");
+    if (
+      f.unique &&
+      value !== null &&
+      rows.some((r) => r !== existing && r[f.name] === value)
+    )
+      return error(409, f.name + " must be unique");
+  }
+  for (const l of links) {
+    const ids = l.kind === "M:N" ? row[l.key] : [row[l.key]];
+    if (
+      !Array.isArray(ids) ||
+      !ids.length ||
+      ids.length > data[l.source].length ||
+      new Set(ids).size !== ids.length
+    )
+      return error(422, l.key + " needs distinct existing IDs");
+    const parents = new Set(data[l.source].map((r) => r.id));
+    if (ids.some((id) => !parents.has(id)))
+      return error(422, l.key + " must reference " + l.source);
+    if (
+      l.kind === "1:1" &&
+      rows.some((r) => r !== existing && r[l.key] === ids[0])
+    )
+      return error(409, l.key + " already linked");
+  }
   if (existing) rows[index] = row;
   else {
     if (

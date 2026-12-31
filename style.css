@@ -379,7 +379,7 @@ form section:last-child {
     padding: 4px;
   }
   aside label,
-  aside button:nth-of-type(n + 5),
+  aside button:nth-of-type(n + 6),
   footer,
   h1 {
     display: none;
@@ -474,4 +474,98 @@ form section:last-child {
 }
 .content input[type="search"] {
   margin: 4px 10px 4px 0;
+}
+.field {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.field section {
+  margin-bottom: 6px;
+}
+.rules {
+  font-size: 12px;
+}
+.rules summary {
+  cursor: pointer;
+  color: var(--clay);
+  padding: 6px 0;
+}
+.rules[open] {
+  background: var(--ivory);
+  padding: 10px;
+  border-radius: 8px;
+}
+.checks {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.checks input {
+  width: auto;
+  margin-right: 5px;
+  accent-color: var(--clay);
+}
+.rules label {
+  text-transform: capitalize;
+  margin-top: 8px;
+}
+.rules section label {
+  flex: 1;
+  min-width: 0;
+}
+.chaos fieldset {
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  min-width: 0;
+}
+.chaos .bar {
+  align-items: end;
+  gap: 16px;
+}
+.chaos label {
+  font-size: 12px;
+  font-weight: 600;
+}
+.chaos select,
+.chaos input {
+  display: block;
+  margin-top: 7px;
+  accent-color: var(--clay);
+}
+.chaos p {
+  margin: 16px 0 28px;
+  line-height: 1.6;
+}
+.chaos h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  aside button {
+    font-size: 10px;
+    white-space: normal;
+  }
+  .chaos fieldset {
+    padding: 12px;
+  }
+  .chaos label,
+  .chaos select {
+    width: 100%;
+  }
+}
+.chaos details {
+  max-width: 340px;
+  margin-top: 5px;
+}
+.chaos summary {
+  cursor: pointer;
+  color: var(--clay);
+}
+.chaos pre {
+  overflow: auto;
+  padding: 10px;
+  background: var(--ivory);
+  border-radius: 8px;
 }

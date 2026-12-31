@@ -23,7 +23,7 @@ Open **Endpoints**, choose POST and select orders. Send the example body to add 
 
 | Method | Example path | Behavior |
 |---|---|---|
-| POST | /api/1/orders | Create with all modeled fields and foreign keys, returning 201 |
+| POST | /api/1/orders | Create with required fields and foreign keys, returning 201 |
 | PUT | /api/1/orders/1 | Replace all fields |
 | PATCH | /api/1/orders/1 | Change only supplied fields |
 | DELETE | /api/1/orders/1 | Remove a row, returning 204 |
@@ -31,6 +31,14 @@ Open **Endpoints**, choose POST and select orders. Send the example body to add 
 IDs are server assigned. Unknown fields, wrong types and invalid references return 422. Missing rows return 404. Deleting a referenced parent returns 409. Status fields accept Pending, Shipped or Delivered. Dates use YYYY-MM-DD.
 
 The diagram displays seed counts. The explorer displays live counts. Regenerating replaces API edits with seeded rows. Undo applies to unsaved schema edits only. Use this on a trusted local machine with synthetic records only. Local browser origins can change the mock data.
+
+## Advanced schemas and Chaos Mode
+
+Open a table and expand **Rules** under a field. Required controls whether the key can be omitted. Nullable permits explicit null. Unique ignores null and absent values. Defaults fill omitted values on creation and replacement. Numeric ranges are inclusive. Text fields can generate and accept a comma-separated list of allowed values.
+
+Choose a relationship in the diagram. One-to-one uses a unique foreign key and needs at least as many source rows as target rows. One-to-many keeps a single parent ID. Many-to-many stores a nonempty array of distinct source IDs on each target. It generates up to two IDs per target and supports reads in both directions. Existing links default to one-to-many.
+
+After generating data, open **Chaos Mode**. Input validation exercises PUT rules using a disposable copy of the first row. Expand a result to inspect its input. Response simulation injects 500, 503, delay or timeout into the selected GET requests only. The percentage is the probability per request. Neither mode edits the dataset.
 
 ## Planned full release walkthrough
 
@@ -44,7 +52,7 @@ Imagine a store with customers, profiles, orders and products.
 
 ## Project status
 
-This walkthrough describes the planned first release. The current milestone supports one-to-many relationships and persistent CRUD operations. Additional relationship types, response design, scenarios and Chaos Mode remain planned.
+This walkthrough describes the planned first release. The app supports all three relationship types, persistent CRUD operations and isolated Chaos Mode runs. Custom response design, saved scenarios and automatic browser recovery checks remain planned.
 
 ## Start here
 

@@ -1,3 +1,4 @@
+import { references } from "./rules.mjs";
 import { mutate } from "./writes.mjs";
 import Fastify from "fastify";
 
@@ -62,12 +63,33 @@ export function routes(store) {
       throw e;
     }
   });
+  app.post("/editor/projects/:id/check", async (req, reply) => {
+    const p = get(req.params.id);
+    if (!p) return reply.code(404).send({ message: "Missing project" });
+    const { table, id, body } = req.body ?? {};
+    if (typeof table !== "string" || !Number.isSafeInteger(id))
+      return reply.code(400).send({ message: "Select a table and record" });
+    // Exercise the real write validator on a disposable snapshot.
+    const { status, result } = mutate(
+      { method: "PUT", params: { table, id: String(id) }, body },
+      JSON.parse(p.schema),
+      JSON.parse(p.dataset),
+    );
+    return reply.code(status).send(result);
+  });
   for (const path of [
     "/api/:project/:table",
     "/api/:project/:table/:id",
     "/api/:project/:table/:id/:child",
   ]) {
     app.get(path, async (req, reply) => {
+      const fault = req.headers["x-apify-fault"];
+      if (fault === "delay" || fault === "timeout")
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (fault === "500" || fault === "503")
+        return reply
+          .code(Number(fault))
+          .send({ message: "Simulated failure", simulated: true });
       const { project, table, id, child } = req.params;
       const p = get(project);
       if (p) {
@@ -76,11 +98,19 @@ export function routes(store) {
           if (!id) return data[table];
           const row = data[table].find((r) => String(r.id) === id);
           if (row && !child) return row;
-          const link = JSON.parse(p.schema).links.find(
+          const relations = JSON.parse(p.schema).links;
+          const link = relations.find(
             (l) => l.source === table && l.target === child,
           );
           if (row && link)
-            return data[child].filter((r) => r[link.key] === row.id);
+            return data[child].filter((r) => references(link, r, row.id));
+          const reverse = relations.find(
+            (l) => l.kind === "M:N" && l.source === child && l.target === table,
+          );
+          if (row && reverse) {
+            const ids = new Set(row[reverse.key]);
+            return data[child].filter((r) => ids.has(r.id));
+          }
         }
       }
       return reply.code(404).send({ message: "Resource not found" });

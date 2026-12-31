@@ -56,6 +56,7 @@ export async function serve(req, res, storage = { get, put, head }) {
       url: "/" + endpoint,
       method: req.method,
       headers: {
+        "x-apify-fault": req.headers["x-apify-fault"] || "",
         "x-editor": req.headers["x-editor"] || "",
         ...(["POST", "PUT", "PATCH"].includes(req.method)
           ? {
