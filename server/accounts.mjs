@@ -1,3 +1,4 @@
+// Handles hosted sign-in, passkeys, sessions and workspace identity.
 import { appleConfig, appleIdentity } from "./apple-auth.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import * as oauth from "oauth4webapi";

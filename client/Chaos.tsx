@@ -1,3 +1,4 @@
+// Checks invalid inputs and simulates failed or slow reads in separate modes.
 import { useState } from "react";
 import type { Project } from "./main";
 import { Zap } from "lucide-react";

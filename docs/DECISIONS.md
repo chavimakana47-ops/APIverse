@@ -1,5 +1,15 @@
 # Decision log
 
+The latest decisions describe the implementation. Earlier entries retain the original design options.
+
+## D06 — Organise APIverse by responsibility
+
+Keep the browser code in client/, backend logic in server/ and automated checks in tests/. Vercel still enters through api/handler.js. Keep the existing database name, hosted domain and session keys so the rename does not disconnect existing users from their data.
+
+## D05 — Support local and hosted projects
+
+Local projects use SQLite. Hosted projects use private Blob snapshots per workspace. Both use the same route logic. Sharing grants scoped access to one project. Simultaneous collaborative editing remains outside the current design. This extends D01 and D04.
+
 ## D04 — First working slice
 - Date and owner — 2026-12-30, APIverse project
 - Status — Implemented for the prototype

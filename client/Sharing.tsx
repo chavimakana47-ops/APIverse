@@ -1,3 +1,4 @@
+// Lets the project owner create, rotate or revoke a shared API key.
 import { useEffect, useState } from "react";
 import { Copy, KeyRound, Link2, ShieldCheck } from "lucide-react";
 

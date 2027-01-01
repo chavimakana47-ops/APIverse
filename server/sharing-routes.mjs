@@ -1,3 +1,4 @@
+// Manages sharing permissions and checks bearer keys before forwarding shared requests.
 import {
   randomBytes,
   randomUUID,

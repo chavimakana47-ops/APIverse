@@ -1,3 +1,4 @@
+// Builds example requests and shows the status and body returned by a mock endpoint.
 import { Sharing } from "./Sharing";
 import { useState } from "react";
 import { Copy, Send, ArrowUpRight } from "lucide-react";

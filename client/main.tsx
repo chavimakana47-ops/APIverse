@@ -1,3 +1,4 @@
+// Starts the editor and connects the schema diagram, project state and data previews.
 import { Dashboard, hosted, send } from "./Dashboard";
 import { Studio } from "./Studio";
 import { FieldRules, type Field } from "./FieldRules";

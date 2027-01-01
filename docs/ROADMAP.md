@@ -1,21 +1,25 @@
-# Roadmap
+# APIverse roadmap
 
-## Foundation
+Use this page to distinguish available features from proposals. See [progress](PROGRESS.md) for evidence and [requirements](REQUIREMENTS.md) for acceptance examples.
 
-- [x] Draft the ten project documents.
-- [ ] Review the scope, local access model and proposed stack with the owner.
-- [x] Commit the reviewed documents and verify the commit.
+## Available now
 
-## First release
+- Create related data, generate endpoints and try reads and writes.
+- Configure GET responses, simulate read failures, validate inputs and run saved scenarios.
+- Manage projects, sign in on the hosted site and share a project API.
 
-1. **Model and generate (F01–F03).** Begin with customers and orders. Add profiles and products to demonstrate all three cardinalities. Repeat seed 42 and compare records.
-2. **Connect a storefront (F04–F05).** Publish local routes, preview the JSON envelope and create, update and delete an order from a separate frontend.
-3. **Test recovery (F06–F07).** Compare valid and invalid writes, inject one failed read, retry and restore the original dataset.
+## Suggested next milestone — automatic scenarios
 
-The demo passes when the [walkthrough](../README.md) works end to end, failed writes leave the data intact, injected failures are labeled separately and the [quality checks](REQUIREMENTS.md) pass.
+Turn field rules into editable Test studio cases. For an integer from 18 to 60, try 17, 18, 60 and 61 while keeping other fields valid. Ask users which cases to save. Show the submitted input, expected status, observed status and any failure. Verify that the stored data is unchanged.
 
-## Later versions
+## Future experiments
 
-- Export OpenAPI contracts if developers report manually duplicating route definitions.
-- Consider shared workspaces if teammates need simultaneous access.
-- Evaluate running saved scenarios against an authorized staging backend when teams need contract comparisons and can isolate test data.
+1. **Virtual World Engine.** Start with a store where placing an order reduces stock. Run events against a simulated clock. Verify that pausing stops changes and the same seed reproduces the event sequence.
+2. **Snapshots and replay.** Restore a checkpoint and compare the same orders under two payment failure rates. Keep each branch isolated.
+3. **Drift.** Compare the expected response with a supplied JSON sample. Report missing keys and changed types. Before making live calls, design target permissions, secret handling and safe test isolation.
+
+## Open work
+
+- Measure the local latency target in [N01](REQUIREMENTS.md) and check concurrent edits.
+- Test recovery in a separate frontend after a simulated failure.
+- Google remains in testing. Apple activation is paused by request.

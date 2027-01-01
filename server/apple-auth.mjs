@@ -1,3 +1,4 @@
+// Builds the Apple client secret and verifies the identity returned during sign-in.
 import { SignJWT, createRemoteJWKSet, importPKCS8, jwtVerify } from "jose";
 
 const issuer = "https://appleid.apple.com";

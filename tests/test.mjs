@@ -1,6 +1,7 @@
+// Tests API behavior, project isolation and sign-in with synthetic data and simulated services.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createApp } from "./api.mjs";
+import { createApp } from "../server/api.mjs";
 test("generate, traverse, reject bad links and restore seed", async (t) => {
   const app = createApp();
   t.after(() => app.close());
@@ -112,7 +113,7 @@ test("CRUD, browser preflight, foreign keys, rollback and regeneration", async (
   assert.deepEqual(await get("orders"), initial);
 });
 test("hosted requests persist across instances and isolate browsers", async () => {
-  const { serve } = await import("./api/handler.js");
+  const { serve } = await import("../api/handler.js");
   const store = new Map();
   const storage = {
     head: async () => ({ etag: "test" }),
@@ -465,7 +466,7 @@ test("project dashboard duplicates independently and disables sharing on trash",
   );
 });
 test("signed-in dashboard copies guest projects without keys and revokes sessions", async () => {
-  const { serve } = await import("./api/handler.js");
+  const { serve } = await import("../api/handler.js");
   const { createHash, randomUUID } = await import("node:crypto");
   const host = "apify-five.vercel.app";
   const files = new Map();
@@ -538,7 +539,7 @@ test("signed-in dashboard copies guest projects without keys and revokes session
   assert.equal((await call("editor/projects"))[0].name, "Original");
 });
 test("Apple sign-in exchanges a code and validates the returned identity", async () => {
-  const { appleIdentity, appleConfig } = await import("./apple-auth.mjs");
+  const { appleIdentity, appleConfig } = await import("../server/apple-auth.mjs");
   const { SignJWT, jwtVerify, generateKeyPair, exportPKCS8 } =
     await import("jose");
   assert.equal(appleConfig({}), null);

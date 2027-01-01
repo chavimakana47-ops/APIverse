@@ -1,3 +1,4 @@
+// Registers editor and mock API routes and connects requests to project data.
 import { dashboardRoutes } from "./dashboard-routes.mjs";
 import { sharingRoutes } from "./sharing-routes.mjs";
 import { readRecord, retainStudio, studioRoutes } from "./studio-routes.mjs";

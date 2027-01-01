@@ -2,6 +2,26 @@
 
 APIverse lets frontend developers design a working mock API while the real backend is still being built. Define fields and relationships once, generate connected test records, then use the same dataset to exercise normal and failing requests.
 
+## Find your way around
+
+Try the [hosted app](https://apify-five.vercel.app/) or follow the local instructions below. See [what works today](docs/PROGRESS.md) and [what we might build next](docs/ROADMAP.md). Automatic scenario generation, the Virtual World Engine and Drift are proposed features.
+
+| Folder | What to open |
+|---|---|
+| [client](client/) | Start with [main.tsx](client/main.tsx) for the visual editor. Dashboard manages projects, Runner sends requests, Sharing manages keys, FieldRules edits constraints, Chaos tests failures and Studio runs scenarios. |
+| [server](server/) | Start with [server.mjs](server/server.mjs) for local startup and [routes.mjs](server/routes.mjs) for requests. Model generates data, rules checks field values and writes handles mutations. |
+| [api](api/) | [handler.js](api/handler.js) connects the hosted site to the server logic and private storage. |
+| [tests](tests/) | [test.mjs](tests/test.mjs) checks the API and [browser.spec.ts](tests/browser.spec.ts) exercises the interface. |
+| [docs](docs/) | Read [how a request works](docs/ARCHITECTURE.md) or review the design and progress guides below. |
+
+### Root files
+
+- [index.html](index.html) loads the editor. [vite.config.js](vite.config.js) connects development requests to the local API.
+- [package.json](package.json) lists scripts and dependencies. [package-lock.json](package-lock.json) pins installed versions for reproducible builds.
+- [tsconfig.json](tsconfig.json) controls TypeScript checks. [playwright.config.ts](playwright.config.ts) launches the test server.
+- [vercel.json](vercel.json) sends hosted editor, mock API and sharing requests to the Vercel handler.
+- [.gitignore](.gitignore) keeps local data and generated output out of Git. The local database still uses the original filename `apify.sqlite` to preserve existing projects.
+
 ## Run the local prototype
 
 Use Node 22.18 or newer in the Node 22 line. Run these commands in the repository folder.
@@ -56,15 +76,15 @@ Imagine a store with customers, profiles, orders and products.
 
 1. Give each customer one profile and many orders. Allow each order to contain several products and each product to appear in several orders.
 2. Generate 10 customers, 10 profiles, 20 orders and 5 products with seed 42. Inspect the records before starting the mock server.
-3. Connect the storefront to the local API. Fetch `GET /api/customers/1/orders` and display the two orders assigned to customer 1.
+3. Connect the storefront to the local API. Fetch `GET /api/1/customers/1/orders` and display the orders assigned to customer 1.
 4. Submit an order with a negative quantity. Compare the expected 422 with the status the server actually returns.
-5. Switch on Chaos Mode to return a 503 on the next read. Check the storefront's retry button, retry successfully, then reset the dataset.
+5. Simulate a 503 in Chaos Mode. Testing a separate storefront’s retry button remains a planned extension.
 
 ## Project status
 
 This walkthrough describes the planned first release. The app supports all three relationship types, persistent CRUD operations and isolated Chaos Mode runs. GET response configuration and saved CRUD scenarios are available in Test studio. Automatic frontend recovery checks remain planned.
 
-## Start here
+## Project guides
 
 - [Requirements and acceptance criteria](docs/REQUIREMENTS.md) and [release roadmap](docs/ROADMAP.md)
 - [Architecture and API examples](docs/ARCHITECTURE.md) and [technology comparison](docs/TECH_STACK.md)

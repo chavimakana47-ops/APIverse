@@ -1,3 +1,4 @@
+// Edits field constraints such as required values, ranges and allowed choices.
 export type Field = {
   name: string;
   type: string;

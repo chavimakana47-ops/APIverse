@@ -1,58 +1,37 @@
-# Architecture and data
+# How APIverse works
 
-## User journey
+Follow a request from the editor to the mock API and back. The same project rules run locally and on the hosted site.
 
-Draw a schema → preview generated rows → publish a local route list → connect a frontend → run a scenario → inspect results → reset.
+## Generate a project
 
-## Request path
+1. [The React editor](../client/main.tsx) collects tables, fields, relationships and a seed. The seed lets the generator repeat the same choices.
+2. [The routes](../server/routes.mjs) receive the project definition. [The model generator](../server/model.mjs) checks it and creates linked rows using [field rules](../server/rules.mjs).
+3. The storage adapter saves the schema and dataset. Regeneration replaces edits to the rows. The endpoint handlers use the current project definition without generating new server files.
 
-1. The editor previews the schema and generation counts. During generation it disables duplicate submissions and keeps the previous dataset available on failure.
-2. The local server separates editor operations from runtime routes. Check the editor session for configuration changes. Restrict browser access to configured local origins. Validate every runtime write against the active schema.
-3. Generate rows in dependency order, then create relationship links. Validate the entire dataset before switching the active snapshot in one transaction. Reject impossible required cycles with the affected field names.
-4. Resolve a route against the active snapshot. Apply a selected one-shot read fault or perform normal validation and storage. Serialize the selected fields and record the observed status. Retry reads manually. Never automatically replay writes.
+## Follow a request
 
-## Generated contract
+For the Storefront example, replace 1 with your project ID.
 
-For each collection, generate GET and POST on the collection and GET, PATCH and DELETE on its item path. Generate GET routes for connected records. Show method, path, request example, response preview and errors in the editor.
-
-| Request | Example result |
+| Request | Result |
 |---|---|
-| GET /api/customers/1/orders | 200 with the customer's orders, possibly an empty list |
-| POST /api/orders | 201 with the created order |
-| PATCH /api/orders/1 | 200 with updated fields |
-| DELETE /api/orders/1 | 204 with an empty body |
-| GET /api/orders/999999 | 404 when absent |
+| GET /api/1/users/1/orders | Orders belonging to user 1 |
+| POST /api/1/orders | 201 for a valid order, 422 for an invalid user reference |
+| PUT /api/1/orders/1 | Replace a record |
+| PATCH /api/1/orders/1 | Change selected fields |
+| DELETE /api/1/orders/1 | 204 on success, 404 for a missing record |
 
-Example POST body for an order with one product
+[Write validation](../server/writes.mjs) checks field rules and references. Deleting a parent with dependent records returns 409. A one-to-one link uses a unique parent ID, a one-to-many link uses a parent ID that may repeat, and a many-to-many link stores distinct IDs in an array.
 
-```json
-{"customerId":1,"productIds":[3],"quantity":2}
-```
+## Where data lives
 
-Example response when quantity is below 1, with HTTP 422
+| Environment | Entry point | Storage and access |
+|---|---|---|
+| Local | [Fastify](../server/api.mjs) | SQLite in apify.sqlite for a single local owner. Browser tests use memory. |
+| Hosted | [Vercel handler](../api/handler.js) | Private Blob workspace for a guest browser or signed-in identity. The limit is 4 MB per workspace. |
+| Shared API | [Sharing routes](../server/sharing-routes.mjs) | A bearer key grants read-only or read/write access to one project's mock routes. Rotation replaces the active key. |
 
-```json
-{"error":{"field":"quantity","message":"Quantity must be at least 1"}}
-```
+## Three ways to test
 
-## Data model
-
-| Entity | Primary key | Foreign keys | Constraints |
-|---|---|---|---|
-| Project | id | — | Name, seed, schema revision |
-| EntityType | id | projectId | Unique route name per project |
-| Field | id | entityTypeId | Unique name per type, typed rules |
-| Relation | id | sourceTypeId, targetTypeId | Same project, valid cardinality |
-| Record | id | entityTypeId | Typed JSON, version, unique public ID per type |
-| Link | relationId, sourceId, targetId | Relation and two records | Enforce endpoint types and cardinality |
-| Route | id | projectId, entityTypeId | Unique method and path per project |
-| Scenario | id | routeId | Input, expected status, mode |
-| Run | id | scenarioId | Seed, revision, input, observed status or transport error, verdict |
-
-For Customer → Order, each order has one customer. Enforce uniqueness on the target for 1:N and both ends separately for 1:1. M:N permits multiple distinct pairs. Reject removal of a referenced parent with 409. Delete dependent link rows with an order in the same transaction.
-
-Serialize writes and compare record versions to reject stale edits with 409. Store the generated baseline separately from mutable rows. Reset replaces rows and links together and preserves run history.
-
-## Chaos Mode
-
-Input tests mutate a copy of a valid request and send it through normal validation with response overrides disabled. Run each case on an isolated dataset copy. Response tests inject a selected delay, missing field or error on a matching read. Consume a one-shot rule atomically and label the run as simulated. The developer verifies the connected frontend's visible recovery separately.
+- [Endpoints](../client/Runner.tsx) sends requests to the mock API. Successful writes persist.
+- [Test studio](../server/studio-routes.mjs) applies GET response rules and runs saved assertions on independent copies. Analytics cover server processing, excluding network time.
+- [Chaos Mode](../client/Chaos.tsx) tests invalid input on disposable data or simulates selected read failures, delays and timeouts. A developer still needs to check how the connected frontend recovers.

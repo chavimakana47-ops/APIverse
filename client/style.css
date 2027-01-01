@@ -1,3 +1,4 @@
+/* Defines the APIverse palette, layout and responsive component styles. */
 @import "tailwindcss";
 :root {
   --riviera: #183451;

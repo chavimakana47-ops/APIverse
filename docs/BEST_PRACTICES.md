@@ -8,6 +8,11 @@
 
 ## Verification
 
-For each [requirement](REQUIREMENTS.md), exercise the success and failure examples and check denied access for protected actions. Include rollback on failed generation, competing edits and clearing a one-shot fault. Verify keyboard access to relationship editing.
+From the repository root, run these in order.
 
-Review staged files and explain generated changes before committing. Check document links and scope now. Record lint, test and build commands once they have actually run.
+1. `npm test` checks API behavior, storage isolation and simulated provider flows.
+2. `npm run build` type-checks the React app and builds dist/.
+3. `npx playwright test` runs Chrome against the built app with an in-memory database.
+4. `git diff --check` checks unstaged changes. Use `git diff --cached --check` after staging. Review the file list for local data or secrets.
+
+For changes to a [requirement](REQUIREMENTS.md), check both successful and rejected requests. Report any unverified cases, including performance, concurrent edits and live provider behavior. Keep the [progress log](PROGRESS.md) current.

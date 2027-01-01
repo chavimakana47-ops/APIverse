@@ -1,3 +1,4 @@
+// Configures Tailwind and forwards development API calls to the local server.
 import tailwind from "@tailwindcss/vite";
 export default {
   plugins: [tailwind()],

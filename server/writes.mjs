@@ -1,3 +1,4 @@
+// Validates changes to mock records and protects relationships during writes and deletes.
 import { validField, references } from "./rules.mjs";
 export function mutate({ method, params: { table, id }, body }, schema, data) {
   const rows = data[table];

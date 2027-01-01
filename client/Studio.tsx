@@ -1,3 +1,4 @@
+// Configures GET responses, saves scenarios and displays test results.
 import { useEffect, useState } from "react";
 import type { Project } from "./main";
 import { Play, Pencil, Trash2, Plus, Check } from "lucide-react";

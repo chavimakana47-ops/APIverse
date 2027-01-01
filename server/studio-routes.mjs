@@ -1,3 +1,4 @@
+// Applies response rules and evaluates saved scenarios against isolated copies of the data.
 import { mutate } from "./writes.mjs";
 import { randomUUID } from "node:crypto";
 

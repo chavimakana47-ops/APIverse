@@ -1,3 +1,4 @@
+# Keep dependencies, builds, private settings, datasets and test outputs out of Git.
 node_modules/
 dist/
 *.sqlite*

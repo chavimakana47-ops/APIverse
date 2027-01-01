@@ -1,3 +1,4 @@
+// Exercises editor workflows in Chrome against a temporary local workspace.
 import { createServer } from "node:http";
 import { test, expect } from "@playwright/test";
 test.use({ channel: "chrome" });

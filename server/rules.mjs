@@ -1,3 +1,4 @@
+// Defines field validation, generated values and relationship reference checks.
 export function validField(f, v) {
   if (v === null) return !!f.nullable;
   if (f.choices?.length && !f.choices.includes(v)) return false;

@@ -1,5 +1,7 @@
 # Requirements
 
+These are acceptance targets. See [progress](PROGRESS.md) for completed checks. The examples below describe the intended outcomes, including cases that still need verification.
+
 ## Problem
 
 The project owner described a frontend that can be ready before its backend. Static fixtures can show a screen, but a checkout flow needs related records and persistent changes. How frequently teams maintain fixtures by hand and how much time they lose are unmeasured assumptions.
@@ -54,6 +56,12 @@ Given a saved valid request, when I select invalid-input mode, the runner produc
 - N02 — Repeat the same generation twice with the same schema, seed, settings and generator version. Compare sorted records and require zero differences.
 - Access — Assume one local owner. Only the editor session can change schemas, reset or inject faults. A connected app may read and mutate mock records only. Verify a runtime request to an editor operation returns 403 and changes nothing.
 
+## Hosted features
+
+- F08 — A guest can copy a project to a signed-in workspace without transferring the sharing key. Signing out restores access to the guest workspace.
+- F09 — Read-only sharing rejects writes. Rotation or revocation invalidates the old key. Moving a project to Trash revokes access.
+- F10 — A user can rename, duplicate, trash and restore projects. Duplicating a project excludes sharing keys and run history.
+
 ## Scope
 
-F01–F07 form the proposed local v1. Defer team accounts and hosting until sharing is needed. Defer external backend testing until target permissions and data isolation are designed.
+The current app includes local and hosted modes. Google sign-in is in testing and Apple activation is paused. Live external backend comparisons and event simulation are [future work](ROADMAP.md).

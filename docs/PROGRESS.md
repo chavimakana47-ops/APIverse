@@ -1,5 +1,14 @@
 # Progress log
 
+Read the latest entry first. Older entries describe what was true at that milestone, including tasks that have since been completed.
+
+## Current — APIverse rename and repository organisation
+
+- Renamed the GitHub repository, local folder and application from Apify to APIverse. Preserved the existing deployment address, session identifiers and SQLite filename.
+- Separated the React editor, server modules and tests. Kept the Vercel handler under api/. Added source summaries and a [project map](../README.md).
+- Verified the new layout with nine Node tests, six Chrome workflows and a production build. The Apple identity test uses simulated responses. Live Apple setup is paused.
+- Next proposed work is [automatic scenario generation](ROADMAP.md). Drift and the Virtual World Engine remain design ideas.
+
 ## 2026-12-31 — Accounts and project management
 
 - Added hosted Google, GitHub and passkey authentication, guest project copies, account sessions and project statistics.

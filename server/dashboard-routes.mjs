@@ -1,3 +1,4 @@
+// Handles project management actions such as duplicate, rename, trash and restore.
 export function dashboardRoutes(app, store) {
   app.get("/editor/dashboard", async () => {
     const items = store.all().map((p) => {

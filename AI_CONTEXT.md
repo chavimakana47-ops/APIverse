@@ -1,13 +1,23 @@
 # APIverse project context
 
-Frontend developers need realistic, related data and repeatable failures while waiting for backend endpoints.
+Read this for a quick handover. The [README](README.md) explains how to run the app, the [progress log](docs/PROGRESS.md) records verified work and the [roadmap](docs/ROADMAP.md) describes ideas still under consideration.
 
-The first release covers visual modeling, seeded data, generated CRUD routes, configurable responses, status assertions and Chaos Mode on a local mock server. See [requirements](docs/REQUIREMENTS.md) and [progress](docs/PROGRESS.md).
+## What works
 
-The local prototype uses React, TypeScript, Fastify and SQLite. See [decisions](docs/DECISIONS.md).
+Frontend developers can draw tables, set constraints, connect records with three relationship types and generate repeatable data. They can call the resulting endpoints, customise GET responses, save scenarios and inspect results. Dashboard actions include duplicate, rename, trash and restore.
 
-The local runner supports validated CRUD operations. Test studio supports saved CRUD scenarios, GET response rules and per-project analytics. Keep generated invalid requests separate from injected errors so test results remain meaningful. The hosted app uses browser-specific private Blob storage. Shared project APIs accept scoped bearer keys. Running tests against third-party targets and arbitrary scripts remains out of scope.
+A normal write changes stored rows. Test studio evaluates each scenario against a separate copy. Chaos Mode checks invalid inputs or simulates read failures. A simulated 503 tells us nothing about whether a real backend validates data.
 
-Open question for the project owner — should the first demo support a frontend running on a separate device? The current design assumes one computer.
+## Where to work
 
-Refresh this summary when scope or implementation changes.
+- Start in [client/main.tsx](client/main.tsx) for the editor. Each major panel has its own component.
+- Follow [server/routes.mjs](server/routes.mjs) to the generation, write and feature modules. Both environments share these rules.
+- Local development uses Fastify and SQLite. Vercel uses [api/handler.js](api/handler.js) with private Blob storage. Guest and signed-in workspaces are separate. Share one project's mock API with a revocable key.
+- Hosted sign-in supports GitHub, Google in testing and passkeys. Apple is on hold. Its simulated tests do not establish live access.
+- APIverse was previously called Apify. Keep the existing host, database filename, session identifiers and fault header compatible unless a migration is planned.
+
+## Next proposed milestone
+
+Generate editable boundary cases from field rules. Virtual World Engine, time travel and Drift comparisons against authorised backends are proposals. The current runner targets project data only. No external testing or user scripts are enabled.
+
+Follow [AGENTS.md](AGENTS.md) for checks and documentation updates.

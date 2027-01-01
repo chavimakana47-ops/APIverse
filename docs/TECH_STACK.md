@@ -1,17 +1,16 @@
 # Technology choices
 
-The prototype uses the choices below. See D04 for current limitations. See [D01–D03](DECISIONS.md).
+This is the stack used by [APIverse](https://github.com/chavimakana47-ops/APIverse). For exact package versions see the [lockfile](../package-lock.json).
 
-| Layer | Requirement | Options | Proposed choice | Trade-off |
-|---|---|---|---|---|
-| Frontend | Editable entity graph | React with React Flow or native SVG | React with React Flow | Less interaction code, extra dependency |
-| Backend | Dynamic routes and validation | Fastify or Express | Fastify on Node.js with TypeScript | Shared types, extra schema mapping |
-| Database | Atomic local resets | SQLite or PostgreSQL | SQLite | Simple local setup, limited concurrent writes |
-| Data | Reproducible synthetic fields | Seeded Faker or handwritten fixtures | Seeded Faker with fixed reference dates | Pin version and control generation order |
-| Tests | Compare HTTP results | Node test runner or Vitest | Node test runner | Fewer dependencies, separate browser checks |
+| Area | Tools | What they do |
+|---|---|---|
+| Editor | React, TypeScript, React Flow, Zustand | Draw the schema and keep track of editor state |
+| Appearance | CSS, Tailwind, Lucide | Style the layout, colours and icons |
+| Development and build | Vite, TypeScript | Serve the editor locally, check types and bundle the frontend |
+| Local backend | Node.js, Fastify, SQLite | Run JavaScript modules and persist local projects |
+| Synthetic data | Faker | Generate repeatable sample values from a seed |
+| Hosted backend | Vercel Functions, private Vercel Blob | Serve the API and persist workspace snapshots |
+| Identity | SimpleWebAuthn, oauth4webapi, jose | Support passkeys, provider sign-in and Apple token handling |
+| Tests | Node test runner, Playwright and Chrome | Check API rules and browser workflows |
 
-## Evidence and experiments
-
-The [repository](https://github.com/chavimakana47-ops/APIverse) had no Git refs at initial inspection. No existing application stack constrained the proposal. The generation and browser workflows passed. Performance remains unmeasured.
-
-Prototype the README example. Compare two sorted generations, check invalid writes and measure [N01](REQUIREMENTS.md). Reconsider the graph library if keyboard editing is difficult, the storage layer if concurrent writers become necessary, and the generator if repeatability fails.
+SQLite keeps setup simple. Hosted snapshots make it easy to isolate workspaces but impose a size limit. Revisit storage after measuring [performance and concurrency](REQUIREMENTS.md). See the [decision log](DECISIONS.md) for context.

@@ -1,7 +1,8 @@
-import { identity, accountRoute } from "../accounts.mjs";
+// Adapts hosted requests to the shared routes and stores private workspaces in Vercel Blob.
+import { identity, accountRoute } from "../server/accounts.mjs";
 import { get, put, head } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
-import { routes } from "../routes.mjs";
+import { routes } from "../server/routes.mjs";
 
 export async function serve(req, res, storage = { get, put, head }) {
   res.setHeader("Cache-Control", "private, no-store");

@@ -1,3 +1,4 @@
+// Creates the local Fastify app and connects project storage to SQLite.
 import { DatabaseSync } from "node:sqlite";
 import { routes } from "./routes.mjs";
 export function createApp(file = ":memory:") {

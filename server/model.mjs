@@ -1,3 +1,4 @@
+// Checks the schema and seed, then generates synthetic records linked across tables.
 import { generator } from "./rules.mjs";
 import { Faker, en } from "@faker-js/faker";
 

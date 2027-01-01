@@ -1,3 +1,4 @@
+// Manages projects, guest copies and sign-in on the hosted site.
 import { useState, useEffect } from "react";
 import {
   Copy,
