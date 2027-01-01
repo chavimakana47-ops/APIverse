@@ -93,3 +93,7 @@ Authentication is enabled on apify-five.vercel.app. Set GOOGLE_CLIENT_ID, GOOGLE
 ## Hosted workspace
 
 Vercel routes editor and API requests through a Node function and uses a private Vercel Blob store configured with BLOB_STORE_ID. Each guest browser gets an HTTP-only cookie on first save. Keep that cookie to retain access. Clearing cookies loses access, and opening an endpoint in another browser will not share the workspace. The hosted snapshot limit is 4 MB per workspace. Use synthetic data only. The local SQLite server remains available for cross-origin frontend development.
+
+### Sign in with Apple
+
+The Apple button appears when production has APPLE_CLIENT_ID (Services ID), APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY (the Sign in with Apple .p8 key). Use protected server variables only. Associate the Services ID with an eligible primary App ID. Register apify-five.vercel.app and the exact return URL https://apify-five.vercel.app/editor/auth/apple/callback in Apple Developer. Redeploy after configuration. The server requests a code without profile scopes and uses the verified Apple subject to identify a separate workspace.

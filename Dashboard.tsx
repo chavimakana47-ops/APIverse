@@ -9,6 +9,12 @@ import {
   ArrowRight,
   LogOut,
 } from "lucide-react";
+const providerName: Record<string, string> = {
+  google: "Google",
+  github: "GitHub",
+  apple: "Apple",
+  passkey: "passkey",
+};
 type Item = {
   id: number;
   name: string;
@@ -137,11 +143,11 @@ export function Dashboard({
         {hosted && (
           <div className="account">
             <div>
-              <h3>{user.name || "Guest workspace"}</h3>
+              <h3>{user.name || "Sign in to Apify"}</h3>
               <p>
                 {user.name
                   ? "Signed in with " +
-                    user.method +
+                    providerName[user.method ?? ""] +
                     " · Projects sync to this account."
                   : "Use the same sign-in method on each device. Each new passkey creates a separate account."}
               </p>
@@ -155,8 +161,14 @@ export function Dashboard({
               ) : (
                 <>
                   {user.providers.map((s) => (
-                    <button key={s} onClick={() => sign(s)}>
-                      Continue with {s === "google" ? "Google" : "GitHub"}
+                    <button
+                      className={"provider " + s}
+                      key={s}
+                      onClick={() => sign(s)}
+                    >
+                      {s === "apple"
+                        ? "Sign in with Apple"
+                        : "Continue with " + providerName[s]}
                     </button>
                   ))}
                   <button onClick={() => sign("login")}>

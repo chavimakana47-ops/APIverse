@@ -865,3 +865,16 @@ form section:last-child {
 .dashboard input[type="search"] {
   margin-left: auto;
 }
+.content .account .provider {
+  font-weight: 600;
+  min-height: 42px;
+}
+.content .account .apple,
+.content .account .github {
+  background: #111;
+  color: #fff;
+  border-color: #526378;
+}
+.content .account .provider:hover {
+  box-shadow: 0 0 0 2px var(--sand);
+}

@@ -51,3 +51,8 @@
 - Open question — The owner should confirm whether a single-machine demo meets the first release needs.
 - Next action — Prototype customer and order generation and verify repeatability with seed 42 after scope review.
 - Related decisions — [D01–D03](DECISIONS.md), all proposed.
+
+## Apple provider integration
+
+- Implemented the sign-in redirect, token exchange, identity verification and conditional provider button. Tested a simulated provider response and nonce mismatch.
+- Live Apple login depends on the Apple Developer web configuration and protected production credentials.

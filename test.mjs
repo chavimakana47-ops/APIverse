@@ -537,3 +537,54 @@ test("signed-in dashboard copies guest projects without keys and revokes session
   cookie = guest;
   assert.equal((await call("editor/projects"))[0].name, "Original");
 });
+test("Apple sign-in exchanges a code and validates the returned identity", async () => {
+  const { appleIdentity, appleConfig } = await import("./apple-auth.mjs");
+  const { SignJWT, jwtVerify, generateKeyPair, exportPKCS8 } =
+    await import("jose");
+  assert.equal(appleConfig({}), null);
+  const signing = await generateKeyPair("ES256", { extractable: true });
+  const provider = await generateKeyPair("RS256");
+  const config = appleConfig({
+    APPLE_CLIENT_ID: "example.apify",
+    APPLE_TEAM_ID: "TEAM",
+    APPLE_KEY_ID: "TEST",
+    APPLE_PRIVATE_KEY: await exportPKCS8(signing.privateKey),
+  });
+  const issuer = "https://appleid.apple.com";
+  const input = {
+    code: "sample",
+    nonce: "challenge",
+    config,
+    redirect: "https://apify-five.vercel.app/editor/auth/apple/callback",
+  };
+  const request = async (url, { body }) => {
+    assert.equal(url, issuer + "/auth/token");
+    assert.equal(body.get("redirect_uri"), input.redirect);
+    await jwtVerify(body.get("client_secret"), signing.publicKey, {
+      audience: issuer,
+      issuer: "TEAM",
+      subject: config.clientId,
+    });
+    const id_token = await new SignJWT({ nonce: "challenge" })
+      .setProtectedHeader({ alg: "RS256" })
+      .setIssuer(issuer)
+      .setSubject("apple-test")
+      .setAudience(config.clientId)
+      .setIssuedAt()
+      .setExpirationTime("2m")
+      .sign(provider.privateKey);
+    return Response.json({ id_token });
+  };
+  assert.equal(
+    await appleIdentity(input, provider.publicKey, request),
+    "apple-test",
+  );
+  await assert.rejects(
+    appleIdentity(
+      { ...input, nonce: "different" },
+      provider.publicKey,
+      request,
+    ),
+    /Invalid Apple identity/,
+  );
+});

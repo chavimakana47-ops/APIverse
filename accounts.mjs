@@ -1,3 +1,4 @@
+import { appleConfig, appleIdentity } from "./apple-auth.mjs";
 import { randomUUID, createHash } from "node:crypto";
 import * as oauth from "oauth4webapi";
 import {
@@ -43,6 +44,10 @@ export async function identity(req, storage) {
   return current?.expires > Date.now() ? current : null;
 }
 const services = {
+  apple: {
+    issuer: "https://appleid.apple.com",
+    authorization_endpoint: "https://appleid.apple.com/auth/authorize",
+  },
   github: {
     issuer: "https://github.com",
     authorization_endpoint: "https://github.com/login/oauth/authorize",
@@ -59,6 +64,17 @@ const services = {
   },
 };
 function provider(name) {
+  if (name === "apple") {
+    const config = appleConfig();
+    return config
+      ? {
+          client: { client_id: config.clientId },
+          config,
+          server: services.apple,
+          redirect: origin + "/editor/auth/apple/callback",
+        }
+      : null;
+  }
   const client_id = process.env[name.toUpperCase() + "_CLIENT_ID"];
   const secret = process.env[name.toUpperCase() + "_CLIENT_SECRET"];
   return Object.hasOwn(services, name) && client_id && secret
@@ -117,6 +133,7 @@ export async function accountRoute(req, res, storage, action) {
   if (step === "begin") {
     const id = randomUUID(),
       state = oauth.generateRandomState(),
+      nonce = oauth.generateRandomNonce(),
       verifier = oauth.generateRandomCodeVerifier();
     let options;
     if (social) {
@@ -125,10 +142,14 @@ export async function accountRoute(req, res, storage, action) {
         client_id: social.client.client_id,
         redirect_uri: social.redirect,
         response_type: "code",
-        scope: social.server.scope,
         state,
-        code_challenge_method: "S256",
-        code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
+        ...(method === "apple"
+          ? { nonce, response_mode: "query" }
+          : {
+              scope: social.server.scope,
+              code_challenge_method: "S256",
+              code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
+            }),
       }).toString();
       options = { url: url.href };
     } else
@@ -153,6 +174,7 @@ export async function accountRoute(req, res, storage, action) {
         state,
         method,
         verifier,
+        nonce,
         challenge: options.challenge,
         expires: Date.now() + 300000,
       },
@@ -162,7 +184,8 @@ export async function accountRoute(req, res, storage, action) {
     return respond(200, options);
   }
   const id = token(req, "signin");
-  if (!id || (!callback && step !== "finish")) return fail();
+  if (!id || (!callback && step !== "finish"))
+    return callback ? redirect("/?projects=1&signin=failed") : fail();
   const path = flowPath(id);
   try {
     const version = await storage.head(path);
@@ -182,34 +205,48 @@ export async function accountRoute(req, res, storage, action) {
       const params = oauth.validateAuthResponse(
         server,
         client,
-        new URLSearchParams({ code: req.query.code, state: req.query.state }),
+        new URLSearchParams({
+          code: req.query.code || "",
+          state: req.query.state || "",
+        }),
         flow.state,
       );
-      const exchange = await oauth.authorizationCodeGrantRequest(
-        server,
-        client,
-        oauth.ClientSecretPost(secret),
-        params,
-        redirect,
-        flow.verifier,
-      );
-      const tokens = await oauth.processAuthorizationCodeResponse(
-        server,
-        client,
-        exchange,
-      );
-      const profile = await fetch(server.profile, {
-        headers: {
-          Authorization: "Bearer " + tokens.access_token,
-          "User-Agent": "Apify-Schema-Studio",
-        },
-      });
-      if (!profile.ok) return fail();
-      const user = await profile.json();
-      const sub = method === "google" ? user.sub : user.id;
-      if (!sub) return fail();
-      space = "account-" + hash(method + ":" + sub);
-      name = String(user.login || user.name || method).slice(0, 70);
+      if (method === "apple") {
+        const sub = await appleIdentity({
+          code: params.get("code"),
+          nonce: flow.nonce,
+          redirect,
+          config: social.config,
+        });
+        space = "account-" + hash("apple:" + sub);
+        name = "Apple account";
+      } else {
+        const exchange = await oauth.authorizationCodeGrantRequest(
+          server,
+          client,
+          oauth.ClientSecretPost(secret),
+          params,
+          redirect,
+          flow.verifier,
+        );
+        const tokens = await oauth.processAuthorizationCodeResponse(
+          server,
+          client,
+          exchange,
+        );
+        const profile = await fetch(server.profile, {
+          headers: {
+            Authorization: "Bearer " + tokens.access_token,
+            "User-Agent": "Apify-Schema-Studio",
+          },
+        });
+        if (!profile.ok) return fail();
+        const user = await profile.json();
+        const sub = method === "google" ? user.sub : user.id;
+        if (!sub) return fail();
+        space = "account-" + hash(method + ":" + sub);
+        name = String(user.login || user.name || method).slice(0, 70);
+      }
     } else {
       const response = req.body;
       if (typeof response?.id !== "string") return fail();
