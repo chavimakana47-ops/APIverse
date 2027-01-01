@@ -12,6 +12,6 @@ The prototype uses the choices below. See D04 for current limitations. See [D01â
 
 ## Evidence and experiments
 
-The [repository](https://github.com/chavimakana47-ops/Apify) had no Git refs at initial inspection. No existing application stack constrained the proposal. The generation and browser workflows passed. Performance remains unmeasured.
+The [repository](https://github.com/chavimakana47-ops/APIverse) had no Git refs at initial inspection. No existing application stack constrained the proposal. The generation and browser workflows passed. Performance remains unmeasured.
 
 Prototype the README example. Compare two sorted generations, check invalid writes and measure [N01](REQUIREMENTS.md). Reconsider the graph library if keyboard editing is difficult, the storage layer if concurrent writers become necessary, and the generator if repeatability fails.

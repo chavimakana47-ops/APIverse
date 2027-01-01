@@ -43,7 +43,7 @@
 - Next — Implement validated order creation and test error responses. See D01 and D02.
 
 
-## 2026-12-30 — Define the first Apify release
+## 2026-12-30 — Define the first APIverse release
 
 - Completed — Drafted the ten planning documents covering visual modeling, relational data generation, mock endpoints and Chaos Mode.
 - Evidence — The [requirements](REQUIREMENTS.md) describe F01–F07 and N01–N02. The [roadmap](ROADMAP.md) maps the features to a storefront demo.

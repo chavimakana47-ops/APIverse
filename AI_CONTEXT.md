@@ -1,4 +1,4 @@
-# Apify project context
+# APIverse project context
 
 Frontend developers need realistic, related data and repeatable failures while waiting for backend endpoints.
 

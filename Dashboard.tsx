@@ -143,7 +143,7 @@ export function Dashboard({
         {hosted && (
           <div className="account">
             <div>
-              <h3>{user.name || "Sign in to Apify"}</h3>
+              <h3>{user.name || "Sign in to APIverse"}</h3>
               <p>
                 {user.name
                   ? "Signed in with " +

@@ -372,7 +372,7 @@ function App() {
       <aside>
         <h1>
           <Boxes />
-          Apify
+          APIverse
         </h1>
         <label>Workspace</label>
         {tabs.map((t, i) => {

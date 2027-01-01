@@ -1,7 +1,7 @@
 # Decision log
 
 ## D04 — First working slice
-- Date and owner — 2026-12-30, Apify project
+- Date and owner — 2026-12-30, APIverse project
 - Status — Implemented for the prototype
 - Context — A local frontend needs linked data before the full scenario engine exists.
 - Alternatives — Implement all cardinalities together or prove one customer and order flow.

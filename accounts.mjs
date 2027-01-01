@@ -155,9 +155,9 @@ export async function accountRoute(req, res, storage, action) {
     } else
       options = register
         ? await generateRegistrationOptions({
-            rpName: "Apify Schema Studio",
+            rpName: "APIverse Schema Studio",
             rpID: host,
-            userName: "Apify " + id.slice(0, 8),
+            userName: "APIverse " + id.slice(0, 8),
             authenticatorSelection: {
               residentKey: "required",
               userVerification: "required",
@@ -237,7 +237,7 @@ export async function accountRoute(req, res, storage, action) {
         const profile = await fetch(server.profile, {
           headers: {
             Authorization: "Bearer " + tokens.access_token,
-            "User-Agent": "Apify-Schema-Studio",
+            "User-Agent": "APIverse-Schema-Studio",
           },
         });
         if (!profile.ok) return fail();
@@ -264,7 +264,7 @@ export async function accountRoute(req, res, storage, action) {
         const cred = result.registrationInfo.credential;
         if (cred.id !== response.id) return fail();
         space = "account-" + randomUUID();
-        name = "Apify " + id.slice(0, 8);
+        name = "APIverse " + id.slice(0, 8);
         await save(storage, credPath, {
           space,
           name,

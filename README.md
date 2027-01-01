@@ -1,6 +1,6 @@
-# Apify
+# APIverse
 
-Apify lets frontend developers design a working mock API while the real backend is still being built. Define fields and relationships once, generate connected test records, then use the same dataset to exercise normal and failing requests.
+APIverse lets frontend developers design a working mock API while the real backend is still being built. Define fields and relationships once, generate connected test records, then use the same dataset to exercise normal and failing requests.
 
 ## Run the local prototype
 

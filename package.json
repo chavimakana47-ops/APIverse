@@ -1,5 +1,5 @@
 {
-  "name": "apify-local",
+  "name": "apiverse-local",
   "private": true,
   "type": "module",
   "scripts": {
